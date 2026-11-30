@@ -454,3 +454,43 @@ html[data-workbench-style=figma] .wb-list-filters input::placeholder{color:var(-
 .wb-task-operation.wb-item-details-dialog .wb-item-step-fields label,.wb-task-operation.wb-item-details-dialog .wb-item-step-section>label{display:flex;flex-direction:column;gap:6px;margin:12px 0 0;}
 .wb-item-details-dialog .wb-item-field-title{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 .wb-item-details-dialog .wb-item-field-title em{display:inline;margin:0;line-height:inherit;}
+/* Appointment reference lists share a fixed workspace and scroll independently. */
+.wb-task-operation.is-appointment{width:min(900px,calc(100vw - 32px));height:min(800px,calc(100dvh - 40px));overflow:hidden}
+.wb-task-operation.is-appointment form{height:100%;max-height:100%;min-height:0}
+.wb-task-operation.is-appointment .wb-task-operation-body{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
+.wb-task-operation.is-appointment .wb-task-subject{flex:none}
+.wb-task-operation.is-appointment .wb-appointment-overview{display:grid;grid-template-columns:minmax(230px,.85fr) minmax(0,1.6fr);gap:16px;flex:1;min-height:260px;margin-top:20px}
+.wb-task-operation.is-appointment .wb-appointment-reference{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0}
+.wb-task-operation.is-appointment .wb-appointment-reference h3{flex:none}
+.wb-task-operation.is-appointment .wb-appointment-items,.wb-task-operation.is-appointment .wb-appointment-task-scroll{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-gutter:stable}
+.wb-task-operation.is-appointment .wb-appointment-items li{border-bottom:1px solid var(--border-default)}
+.wb-task-operation.is-appointment .wb-appointment-reference th:first-child{min-width:140px}
+@media(max-width:720px){.wb-task-operation.is-appointment .wb-appointment-overview{display:flex;flex-direction:column;flex:none}.wb-task-operation.is-appointment .wb-appointment-items{max-height:180px}.wb-task-operation.is-appointment .wb-appointment-task-scroll{max-height:240px}}
+/* Long appointment lists occupy one tab panel at a time. */
+.wb-task-operation.is-appointment{width:min(720px,calc(100vw - 32px));height:min(760px,calc(100dvh - 40px))}
+.wb-task-operation.is-appointment .wb-appointment-overview{display:flex;flex-direction:column;gap:0;flex:1;min-height:230px;margin-top:20px}
+.wb-task-operation.is-appointment .wb-appointment-tabs{display:flex;flex:none;border-bottom:1px solid var(--border-default);gap:24px}
+.wb-task-operation.is-appointment .wb-appointment-tabs button{position:relative;border:0;background:transparent;padding:0 3px 11px;color:var(--text-secondary);font:inherit;cursor:pointer}
+.wb-task-operation.is-appointment .wb-appointment-tabs button.is-active{color:var(--brand-primary);font-weight:600}
+.wb-task-operation.is-appointment .wb-appointment-tabs button.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brand-primary)}
+.wb-task-operation.is-appointment .wb-appointment-tabs small{margin-left:4px;font-size:11px;font-weight:400}
+.wb-task-operation.is-appointment .wb-appointment-reference{flex:1;min-height:0;border-top:0;border-radius:0 0 6px 6px}
+.wb-task-operation.is-appointment .wb-appointment-reference[hidden]{display:none!important}
+.wb-task-operation.is-appointment .wb-appointment-reference h3{display:none}
+.wb-task-operation.is-appointment .wb-appointment-items{max-height:none}
+.wb-task-operation.is-appointment .wb-appointment-task-scroll{max-height:none}
+@media(max-width:720px){.wb-task-operation.is-appointment .wb-appointment-overview{flex:1;min-height:230px}.wb-task-operation.is-appointment .wb-appointment-items,.wb-task-operation.is-appointment .wb-appointment-task-scroll{max-height:none}}
+/* Match the workbench table rhythm inside the appointment dialog. */
+.wb-task-operation.is-appointment .wb-appointment-task-scroll{background:var(--surface-content)}
+.wb-task-operation.is-appointment .wb-appointment-table{table-layout:fixed;width:100%;border-collapse:collapse}
+.wb-task-operation.is-appointment .wb-appointment-table thead th{height:44px;padding:10px 14px;background:var(--surface-table-head);color:var(--text-secondary);font-size:12px;line-height:18px;font-weight:400;text-align:left;white-space:nowrap;z-index:1}
+.wb-task-operation.is-appointment .wb-appointment-table tbody td{height:68px;padding:11px 14px;border-bottom:1px solid var(--border-default);color:var(--text-primary);font-size:12px;line-height:19px;vertical-align:middle;word-break:break-word}
+.wb-task-operation.is-appointment .wb-appointment-table tbody tr:last-child td{border-bottom:0}
+.wb-task-operation.is-appointment .wb-appointment-table tbody tr:hover{background:var(--brand-primary-soft)}
+.wb-task-operation.is-appointment .wb-appointment-table td small{margin-top:3px;color:var(--text-muted);font-size:11px;line-height:16px}
+.wb-task-operation.is-appointment .wb-appointment-table td:nth-child(3){white-space:nowrap;font-variant-numeric:tabular-nums}
+.wb-task-operation.is-appointment .wb-appointment-state{display:inline-flex;align-items:center;justify-content:center;min-height:22px;padding:0 8px;border-radius:11px;background:var(--brand-primary-soft);color:var(--brand-primary);font-size:11px;line-height:20px;white-space:nowrap}
+.wb-task-operation.is-appointment .wb-appointment-state[data-state="已逾期"]{background:var(--status-error-soft);color:var(--status-error)}
+.wb-task-operation.is-appointment .wb-appointment-state[data-state="已完成"]{background:var(--status-success-soft);color:var(--status-success)}
+.wb-task-operation.is-appointment .wb-appointment-state[data-state="无需处理"]{background:var(--status-inactive-soft);color:var(--status-inactive)}
+.wb-task-operation.is-appointment .wb-appointment-state[data-state="待发放"],.wb-task-operation.is-appointment .wb-appointment-state[data-state="待执行"],.wb-task-operation.is-appointment .wb-appointment-state[data-state="待完成"]{background:var(--status-warning-soft);color:var(--status-warning)}

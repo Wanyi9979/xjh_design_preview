@@ -407,7 +407,7 @@
         <label><input type="radio" name="vt-task-date-mode" value="continuous" />连续天数</label>
         <label><input type="radio" name="vt-task-date-mode" value="specified" />指定天数</label>
       </div></div>
-        <div class="vt-rule" id="vt-time-anchor-rule" hidden><div class="vt-field"><label class="vt-required" for="vt-task-time-anchor">时间基准</label><select id="vt-task-time-anchor">${Object.entries(anchorNames).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div></div>
+        <div class="vt-rule" id="vt-time-anchor-rule" hidden><div class="vt-field"><label class="vt-required" for="vt-task-time-anchor">基准日期</label><select id="vt-task-time-anchor">${Object.entries(anchorNames).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}</select></div></div>
         <div class="vt-rule" id="vt-continuous-rule" hidden><div class="vt-field"><span class="vt-label vt-required">连续采集范围</span><div class="vt-day-range"><span>从第</span><input id="vt-task-continuous-start" type="number" min="1" max="365" value="1" aria-label="连续采集开始天数" /><span>天开始，连续</span><input id="vt-task-continuous-duration" type="number" min="1" max="365" value="5" aria-label="连续采集天数" /><span>天</span></div><small id="vt-task-continuous-summary">采集范围：第1天至第5天</small></div></div>
         <div class="vt-rule" id="vt-specified-rule" hidden><div class="vt-field"><span class="vt-label vt-required">指定天数</span><div class="vt-day-adder"><span>第</span><input id="vt-task-specified-day" type="number" min="1" max="365" value="1" aria-label="指定采集天数" /><span>天</span><button type="button" class="btn" id="vt-add-specified-day">添加</button></div><div class="vt-selected-tags" id="vt-task-specified-days"></div><small>可添加多个指定天数，点击标签中的 × 可删除。</small></div></div>
         <div class="vt-subsection" id="vt-daily-schedule" hidden><div class="vt-field full"><span class="vt-label vt-required">采集安排</span><div class="vt-schedule-modes"><label><input type="radio" name="vt-task-daily-frequency" value="once" checked />每日一次</label><label><input type="radio" name="vt-task-daily-frequency" value="multiple" />每日多次</label></div><div class="vt-daily-count" id="vt-daily-count-field" hidden><label for="vt-daily-times-count">每日采集次数</label><input id="vt-daily-times-count" type="number" min="2" max="8" value="2" /><span>次</span></div><div class="vt-collection-times" id="vt-task-collection-times"></div></div></div>
@@ -1000,7 +1000,7 @@
     if (!task.name) error = '请输入任务名称';
     else if (!task.visits.length) error = '请选择至少一个适用访视';
     else if (task.collectionMethod === 'questionnaire' && !questionOf(task)) error = '请选择表单';
-    else if (!anchorNames[task.timeAnchor]) error = '请选择时间基准';
+    else if (!anchorNames[task.timeAnchor]) error = '请选择基准日期';
     else if (task.collectionDateMode === 'continuous' && (!Number.isInteger(task.continuousStartDay) || !Number.isInteger(task.continuousEndDay) || task.continuousStartDay < 1 || task.continuousEndDay > 365)) error = '连续采集范围需在第1天至第365天内';
     else if (task.collectionDateMode === 'specified' && !task.specifiedDays.length) error = '请至少添加一个指定天数';
     else if (!task.collectionTimes.length) error = '请配置采集时间';

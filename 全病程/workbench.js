@@ -679,11 +679,8 @@
       times: executions.length ? executions.map(task => task.plannedAt.slice(11, 16)) : [...(saved?.times || templateTimes[row[0]] || [''])]
     };
     issueTitle.textContent = readOnly ? '查看任务' : adjust ? '调整日期' : '发放任务';
-    const windowRule = row[5]?.replace(/\s*\/\s*/, '至');
-    issueDateLabel.textContent = adjust ? '基准日期' : '访视日期（基准日期）';
-    issueDateHelp.textContent = adjust
-      ? `以${config.baseline}为基准${windowRule ? `，执行窗口为${windowRule}` : ''}。`
-      : readOnly ? '以下为当前基准日期及执行计划。' : '修改后，系统将立即重新计算下方尚未执行的任务。';
+    issueDateLabel.textContent = '基准日期（访视日期）';
+    issueDateHelp.textContent = readOnly ? '以下为当前基准日期及执行计划。' : '以选择的日期为基准，自动计算任务执行时间';
     issueDetails.forEach(section => { section.hidden = adjust; });
     adjustmentTask.hidden = !adjust;
     adjustmentTask.textContent = adjust ? `${row[1]} · ${row[2]}` : '';
