@@ -4,7 +4,7 @@
  document.documentElement.dataset.projectScope=params.get('project')?'single':'all';
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const projects={'CT-2026-001':'HER2 阳性晚期乳腺癌真实世界研究','HX-LC-II-06':'非小细胞肺癌 II 期研究','HX-BC-III-02':'乳腺癌 III 期临床研究','HX-GI-III-01':'消化道肿瘤 III 期研究'};
- const page=location.pathname.split('/').pop()||'index.html', workbench=page==='index.html';
+ const page=location.pathname.split('/').pop()||'index.html', workbench=page==='workbench.html';
  if(workbench)document.documentElement.dataset.workbenchStyle='figma';
  const project=params.get('project')||'';
  const view=params.get('view')==='visits'?'visits':'participants';
@@ -12,7 +12,7 @@
  function init(){
   const icon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${name==='work'?'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>':name==='project'?'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M3 11h18"/>':'<path d="m14 7-5 5 5 5"/><path d="M4 4v16"/>'}</svg>`;
   const shell=document.createElement('aside');shell.className='app-rail';shell.id='research-navigation';
-  shell.innerHTML=`<a class="rail-brand" href="index.html" aria-label="临床研究平台"><img src="figma-clinical-assets/sidebar-logo.png" alt=""><strong>全病程<span>临床研究管理平台</span></strong></a><nav aria-label="主导航" class="rail-navigation"><a href="index.html" title="工作台" ${workbench?'aria-current="page"':''}>${icon('work')}<span>工作台</span></a><a href="participants.html?view=participants" title="参与者管理" ${!workbench?'aria-current="page"':''}>${icon('project')}<span>参与者管理</span></a></nav><div class="rail-bottom"><a class="rail-return" href="#" aria-label="返回全病程" title="返回全病程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H5v14h5M14 8l-4 4 4 4M10 12h11"/></svg><span>返回全病程</span></a><button class="rail-toggle" type="button" aria-controls="research-navigation" aria-expanded="true" aria-label="收起导航" title="收起导航">${icon('collapse')}</button></div>`;
+  shell.innerHTML=`<a class="rail-brand" href="workbench.html" aria-label="临床研究平台"><img src="figma-clinical-assets/sidebar-logo.png" alt=""><strong>全病程<span>临床研究管理平台</span></strong></a><nav aria-label="主导航" class="rail-navigation"><a href="workbench.html" title="工作台" ${workbench?'aria-current="page"':''}>${icon('work')}<span>工作台</span></a><a href="participants.html?view=participants" title="参与者管理" ${!workbench?'aria-current="page"':''}>${icon('project')}<span>参与者管理</span></a></nav><div class="rail-bottom"><a class="rail-return" href="#" aria-label="返回全病程" title="返回全病程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H5v14h5M14 8l-4 4 4 4M10 12h11"/></svg><span>返回全病程</span></a><button class="rail-toggle" type="button" aria-controls="research-navigation" aria-expanded="true" aria-label="收起导航" title="收起导航">${icon('collapse')}</button></div>`;
   {
    shell.querySelector('.rail-brand>img').src='figma-workbench-assets/brand.png';
    shell.querySelector('.rail-brand strong').textContent='临床研究平台';
@@ -22,13 +22,12 @@
   }
   document.body.prepend(shell);
   const returnEntry=shell.querySelector('.rail-return');
-  const businessPages=new Set(['index.html','projects.html','participants.html','participant.html','templates.html']);
+  const businessPages=new Set(['workbench.html','projects.html','participants.html','participant.html','templates.html']);
   const validReturn=value=>{try{const url=new URL(value,location.href);if(!['http:','https:'].includes(url.protocol))return '';if(url.origin===location.origin&&url.pathname.slice(0,url.pathname.lastIndexOf('/')+1)===location.pathname.slice(0,location.pathname.lastIndexOf('/')+1)&&(businessPages.has(url.pathname.split('/').pop())||url.pathname.endsWith('/')))return '';return url.href;}catch{return '';}};
   let returnUrl=validReturn(params.get('returnUrl')||'');
   if(!returnUrl)returnUrl=validReturn(document.referrer||'');
   try{if(returnUrl)sessionStorage.setItem('journey-v2-care-return',returnUrl);else returnUrl=validReturn(sessionStorage.getItem('journey-v2-care-return')||'');}catch{}
-  if(returnUrl)returnEntry.href=returnUrl;
-  else returnEntry.addEventListener('click',event=>{event.preventDefault();window.dispatchEvent(new CustomEvent('care:return-request'));let notice=document.querySelector('.rail-return-notice');if(!notice){notice=document.createElement('div');notice.className='rail-return-notice';notice.setAttribute('role','status');document.body.append(notice);}notice.textContent='当前为独立演示；从全病程平台进入后，可返回来源平台。';notice.hidden=false;clearTimeout(notice.dismissTimer);notice.dismissTimer=setTimeout(()=>{notice.hidden=true;},3500);});
+  returnEntry.href=returnUrl||'index.html';
   const toggle=shell.querySelector('.rail-toggle');
   const toggleLabel=document.createElement('span');toggleLabel.className='rail-toggle-label';toggleLabel.textContent='收起导航';toggle.append(toggleLabel);
   const collapse=value=>{document.documentElement.dataset.railCollapsed=String(value);toggle.setAttribute('aria-expanded',String(!value));toggle.setAttribute('aria-label',value?'展开导航':'收起导航');toggle.title=value?'展开导航':'收起导航';};
@@ -57,7 +56,7 @@
   topbar.append(returnEntry);context.before(topbar);
 
   if(workbench){const toolbar=main.querySelector('.wb1-toolbar');context.querySelector('.date-block')?.remove();if(toolbar)context.querySelector('.context-row').append(toolbar);}
-  if(params.get('from')==='workbench'){const back=document.createElement('a');back.className='workbench-return';back.href='index.html?restore=1';back.textContent='‹ 返回工作台';context.prepend(back);}
+  if(params.get('from')==='workbench'){const back=document.createElement('a');back.className='workbench-return';back.href='workbench.html?restore=1';back.textContent='‹ 返回工作台';context.prepend(back);}
   context.querySelector('.project-switch select')?.addEventListener('change',e=>{const u=new URL(location.href);e.target.value?u.searchParams.set('project',e.target.value):u.searchParams.delete('project');if(page==='participant.html')u.pathname=u.pathname.replace('participant.html','participants.html');location.href=u;});
   if(projectModule){
    const nav=document.createElement('nav');nav.className='project-module-tabs';nav.setAttribute('aria-label','项目业务导航');

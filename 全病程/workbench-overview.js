@@ -16,7 +16,7 @@
    breadcrumb.innerHTML=originalBreadcrumb;
    if(label){
     const current=breadcrumb.querySelector('[aria-current="page"]');
-    const home=document.createElement('a');home.href='index.html';home.textContent='工作台';home.addEventListener('click',event=>{event.preventDefault();overview();});
+    const home=document.createElement('a');home.href='workbench.html';home.textContent='工作台';home.addEventListener('click',event=>{event.preventDefault();overview();});
     const separator=document.createElement('span');separator.className='location-separator';separator.setAttribute('aria-hidden','true');separator.textContent='›';
     const position=document.createElement('span');position.setAttribute('aria-current','page');position.textContent=label;
     current?.replaceWith(home,separator,position);

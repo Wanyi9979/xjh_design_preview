@@ -3,9 +3,9 @@
   const scope=window.sharedResearchScope;if(!scope||new URLSearchParams(location.search).has('planEmbed'))return;
   const projects={'CT-2026-001':'HER2 阳性晚期乳腺癌真实世界研究','HX-LC-II-06':'非小细胞肺癌 II 期研究','HX-BC-III-02':'乳腺癌 III 期临床研究','HX-GI-III-01':'消化道肿瘤 III 期研究'};
   const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const page=location.pathname.split('/').pop()||'index.html',params=new URLSearchParams(location.search),detail=page==='participant.html',template=page==='templates.html',work=page==='index.html';
+  const page=location.pathname.split('/').pop()||'index.html',params=new URLSearchParams(location.search),detail=page==='participant.html',template=page==='templates.html',work=page==='workbench.html';
   const module=work?'work':template?'templates':'participants';
-  const routes=[['work','工作台','index.html'],['participants','参与者管理','participants.html?view=participants'],['templates','任务模板','templates.html']];
+  const routes=[['work','工作台','workbench.html'],['participants','参与者管理','participants.html?view=participants'],['templates','任务模板','templates.html']];
   const shapes={work:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',participants:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/>',visits:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M7 15h3M14 15h3"/>',templates:'<path d="M14 3H5v18h14V8Z M14 3v5h5 M8 12h8 M8 16h6"/>'};
   const nav=document.querySelector('.rail-navigation');
   function links(){nav.innerHTML=routes.map(([key,label,href])=>{const u=new URL(href,location.href);if(scope.project)u.searchParams.set('project',scope.project);if(scope.center)u.searchParams.set('hospital',scope.center);return `<a href="${esc(u.pathname.split('/').pop()+u.search)}" title="${label}" ${module===key?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[key]}</svg><span>${label}</span></a>`;}).join('');}

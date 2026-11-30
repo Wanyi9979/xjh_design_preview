@@ -17,3 +17,8 @@ body.clinical-home #projects .embedded-project-detail{padding:18px 16px 24px}
 
 html[data-project-mode="single"] .project-detail-heading>img{display:none}
 html[data-project-mode="single"] .project-detail-heading h2{margin-right:0}
+
+.project-cycle>summary{padding-right:28px}
+.project-cycle-chevron{position:absolute;right:18px;top:calc(50% - 5px);width:7px;height:7px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;color:#a6a1b7;transform:rotate(45deg);transform-origin:center}
+.project-cycle[open]>summary>.project-cycle-chevron{top:calc(50% - 1px);transform:rotate(225deg)}
+.project-cycle.ongoing>summary>.project-cycle-chevron{color:#ede9ff}

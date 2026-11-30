@@ -2,7 +2,7 @@
 (() => {
  const key='journey-v3-shared-scope',url=new URL(location.href),page=url.pathname.split('/').pop()||'index.html';
  if(url.searchParams.has('planEmbed'))return;
- const modules=['index.html','participants.html','templates.html'];
+ const modules=['workbench.html','participants.html','templates.html'];
  let saved={};try{saved=JSON.parse(sessionStorage.getItem(key))||{};}catch{}
  const explicitProjectChange=modules.includes(page)&&url.searchParams.has('project')&&url.searchParams.get('project')!==(saved.project||'');
  if(modules.includes(page)){

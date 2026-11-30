@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作台 · 临研管理平台</title>
 <script>
 // Compatibility entry for saved links to the retired project list.
-const target = new URL('index.html', location.href);
+const target = new URL('workbench.html', location.href);
 const source = new URLSearchParams(location.search);
 for (const key of ['project', 'hospital']) if (source.get(key)) target.searchParams.set(key, source.get(key));
 location.replace(target.href);
-</script></head><body><a href="index.html">进入工作台</a></body></html>
+</script></head><body><a href="workbench.html">进入工作台</a></body></html>
