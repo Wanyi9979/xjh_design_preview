@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef3fb">
+<title>联盟临床招募 · 患者端 Demo</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="preview-tools" aria-label="演示控制">
+  <div class="preview-tabs" id="preview-tabs" role="tablist" aria-label="演示流程">
+    <button class="preview-tab" id="preview-scan" type="button" role="tab" aria-controls="preview-panel" aria-selected="true" data-action="choose-flow" data-id="scan">扫码入组</button>
+    <button class="preview-tab" id="preview-notify" type="button" role="tab" aria-controls="preview-panel" aria-selected="false" tabindex="-1" data-action="choose-flow" data-id="notify">匹配完成</button>
+  </div>
+  <button class="preview-reset" type="button" data-action="reset">重置预览</button>
+</div>
+<div class="phone" id="preview-panel" role="tabpanel" aria-labelledby="preview-scan">
+  <div class="screen" aria-label="联盟临床招募小程序">
+    <div id="phone-status" class="status" aria-hidden="true"><span>9:41</span><span class="signals"><span class="bars"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span></div>
+    <header id="header"></header>
+    <p id="library-note" class="library-note" hidden>完善病历可提高匹配准确性，更新资料后可前往首页重新匹配项目。</p>
+    <main id="view" tabindex="-1"></main>
+    <footer id="figma-footer" class="figma-footer" hidden></footer>
+    <nav id="nav" aria-label="患者端功能"></nav>
+    <div class="home-bar" aria-hidden="true"></div>
+    <div id="toast" class="toast" role="status"></div>
+    <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  </div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
