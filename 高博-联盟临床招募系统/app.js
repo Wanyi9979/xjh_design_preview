@@ -253,7 +253,7 @@ function renderFiles() {
     const preview = libraryHasPhoto(file) ? button(postImage("supplement-photo.png", 'class="photo"'), "library-preview",
       "figma-file-open", attrs + ' aria-label="查看大图 ' + safe(file.name) + '"') :
       '<span class="library-file-label">' + safe(file.name) + '</span>';
-    const remove = file.project ? "" : button(postImage("supplement-close.svg"), "remove-file", "figma-file-remove",
+    const remove = button(postImage("supplement-close.svg"), "remove-file", "figma-file-remove",
       attrs + ' aria-label="移除 ' + safe(file.name) + '"');
     return '<div class="figma-file-thumb" title="' + safe(file.name) + '">' + preview + remove + '</div>';
   }).join("");
@@ -334,6 +334,13 @@ function renderRematchStatus() {
     '</span><div><p class="status-title">' + title + '</p><p class="status-note">' + description + '</p></div></div>' +
     (ready ? button("更新列表", "show-new", "") : "") + '</div>';
 }
+function renderSupplementReminder() {
+  const count = state.apps.filter((app) => app.status === "supplement").length;
+  if (!count) return "";
+  return button('<span class="reminder-copy"><span class="reminder-icon">' + postImage("reminder-bell.svg") +
+    '</span><span>有 ' + count + ' 个项目资料待补充</span></span><span class="reminder-link">去补充</span>',
+    "pending-supplements", "match-supplement-reminder");
+}
 function renderMatches() {
   const filter = route.filter || "all";
   const visible = state.visible?.ids || [];
@@ -343,7 +350,8 @@ function renderMatches() {
   return '<article class="match-home"><section class="match-home-banner">' + postImage("home-shadow.svg", 'class="shadow"') +
     postImage("home-shadow-small.svg", 'class="shadow-small"') + postImage("home-hero.png", 'class="art"') +
     '<div class="copy"><h1>临床试验<span>招募平台</span></h1><p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>' +
-    button("平台介绍 ›", "match-about", "") + '</div></section><div class="row match-heading"><h2>项目匹配结果</h2>' +
+    button('平台介绍<span aria-hidden="true">›</span>', "match-about", "") + '</div></section>' + renderSupplementReminder() +
+    '<div class="row match-heading"><h2>项目匹配结果</h2>' +
     button(postImage("rematch-icon.svg") + "<span>重新匹配</span>", "rematch", "match-rematch", state.job || state.latest ? "disabled" : "") +
     '</div>' + renderRematchStatus() + '<div class="match-filters" aria-label="筛选匹配项目">' + filters + '</div>' +
     '<div class="match-card-list">' + (ids.length ? ids.map(renderCard).join("") : '<p class="match-empty">暂无匹配项目</p>') + '</div></article>';
@@ -470,13 +478,22 @@ function showPermissionExample() {
   sheet.classList.add("permission-example");
   positionPhoneDialog();
   sheet.innerHTML = '<div class="permission-app"><span class="permission-icon" aria-hidden="true">联</span>' +
-    '<strong>联盟临床试验招募</strong><span>申请</span><small>授权示例</small></div>' +
-    '<h2 id="sheet-title">使用你的微信账号登录</h2><p class="permission-explanation">用于登录小程序并绑定本次扫码的推荐医生。</p>' +
-    '<div class="permission-account"><span class="permission-avatar" aria-hidden="true">微</span>' +
-    '<div><strong>微信用户</strong><p class="meta">演示账号</p></div><span class="permission-check" aria-hidden="true">✓</span></div>' +
-    '<div class="permission-actions">' + button("拒绝", "close", "permission-deny") +
-    button("允许", "allow-permission", "permission-allow") + '</div>';
+    '<strong>联盟临床试验招募平台</strong>' + figmaImage("permission-info.svg", 'class="permission-info"') + '</div>' +
+    '<h2 id="sheet-title">申请获取并验证你的手机号</h2><p class="permission-explanation">用于联系用户</p>' +
+    '<div class="permission-actions">' +
+    button('<span>158****9330</span><small>微信绑定号码</small>', "allow-permission", "permission-number") +
+    button("不允许", "close", "permission-deny") + '</div>' +
+    button("使用其他号码", "permission-other", "permission-other");
   if (!sheet.open) sheet.showModal();
+  sheet.querySelector(".permission-deny")?.focus({preventScroll:true});
+}
+function showOtherPermissionNumber() {
+  sheet.innerHTML = '<h2 id="sheet-title">使用其他号码</h2><p class="permission-explanation">请使用演示号码预览授权流程。</p>' +
+    '<form class="permission-other-form" data-form="permission-other">' +
+    '<label>演示手机号<input name="phone" type="tel" inputmode="numeric" pattern="1[0-9]{10}" maxlength="11" required></label>' +
+    '<button type="submit" class="permission-number">确认</button></form>' +
+    button("返回", "show-permission", "permission-other");
+  sheet.querySelector("input")?.focus();
 }
 function showFileImage(file, photo) {
   if (!file) return;
@@ -542,12 +559,17 @@ function reviewSheet(id) {
 function confirmRematch() {
   if (state.job || state.latest) return;
   const description = "将根据您最新的病历资料重新匹配，大概需要10分钟，期间不影响您的使用，匹配完成后会进行通知。";
+  openPhoneConfirmation("是否重新匹配？", description, "重新匹配", "start-rematch",
+    state.files.length ? "" : "disabled");
+}
+function openPhoneConfirmation(title, description, label, action, attributes) {
   sheet.classList.remove("permission-example", "scan-image-viewer");
   sheet.classList.add("rematch-dialog");
   positionPhoneDialog();
-  sheet.innerHTML = '<h2 id="sheet-title">是否重新匹配？</h2><p>' + description + '</p>' +
+  sheet.innerHTML = '<h2 id="sheet-title">' + safe(title) + '</h2>' +
+    (description ? '<p>' + safe(description) + '</p>' : '') +
     '<div class="rematch-confirm-actions">' + button("取消", "close", "rematch-cancel") +
-    button("重新匹配", "start-rematch", "rematch-confirm", state.files.length ? "" : "disabled") + '</div>';
+    button(label, action, "rematch-confirm", attributes) + '</div>';
   if (!sheet.open) sheet.showModal();
   sheet.querySelector(".rematch-cancel")?.focus();
 }
@@ -697,6 +719,7 @@ function chooseFlow(flow, focusTab = false) {
 const actions = {
   tab: (id) => navigate(id),
   files: () => navigate("files"),
+  "pending-supplements": () => navigate("apps", {filter:"supplement"}),
   "first-upload": () => navigate("match", {stage:state.scanSubmitted ? "scan-home" : "upload"}),
   matches: () => navigate("match"),
   back: () => {
@@ -754,6 +777,7 @@ const actions = {
   },
   "scan-return": () => navigate("match", {stage:"scan-home"}),
   "show-permission": showPermissionExample,
+  "permission-other": showOtherPermissionNumber,
   "allow-permission": () => {
     state.doctor = true;
     save();
@@ -789,8 +813,18 @@ const actions = {
     if (file && libraryHasPhoto(file)) showFileImage(file, postImage("supplement-photo.png", 'class="scan-image-original"'));
   },
   "remove-file": (id) => {
-    state.files = state.files.filter((file) => file.id !== id || file.project);
+    const file = state.files.find((item) => item.id === id);
+    if (!file) return;
+    openPhoneConfirmation("确认删除资料？", "", "删除", "confirm-remove-file",
+      'data-id="' + safe(id) + '"');
+  },
+  "confirm-remove-file": (id) => {
+    state.files = state.files.filter((file) => file.id !== id);
+    for (const app of state.apps) {
+      app.attachments = app.attachments.filter((fileId) => fileId !== id);
+    }
     save();
+    sheet.close();
     render();
   },
   upload: () => uploadSheet("upload", ""),
@@ -870,6 +904,7 @@ sheet.addEventListener("submit", (event) => {
   event.preventDefault();
   if (event.target.dataset.form === "upload") submitUpload(event.target);
   if (event.target.dataset.form === "review") submitReview(event.target);
+  if (event.target.dataset.form === "permission-other") actions["allow-permission"]();
 });
 render();
 queueMatch();

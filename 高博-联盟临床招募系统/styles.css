@@ -354,26 +354,32 @@ dialog{position:fixed;inset:auto auto max(12px,calc((100dvh - var(--screen-heigh
 }
 #sheet.permission-example{
   inset:auto auto var(--phone-dialog-bottom) var(--phone-dialog-left);transform:none;
-  width:var(--phone-dialog-width);max-height:calc(100dvh - 24px);padding:22px 21px 28px;
-  border-radius:14px 14px var(--screen-radius) var(--screen-radius);
-  clip-path:inset(0 round 14px 14px var(--screen-radius) var(--screen-radius));
-  box-shadow:none;background:white;color:#1c211f;
+  width:var(--phone-dialog-width);max-height:var(--phone-dialog-height);min-height:min(433px,var(--phone-dialog-height));
+  padding:30px 24px 40px;
+  border-radius:12px 12px var(--screen-radius) var(--screen-radius);
+  clip-path:inset(0 round 12px 12px var(--screen-radius) var(--screen-radius));
+  box-shadow:none;background:#f7f7f7;color:#222;
 }
 #sheet.permission-example::backdrop{background:transparent}
-.screen:has(.permission-example[open])::after{content:"";position:absolute;inset:0;background:#131a1673;z-index:4}
-.permission-app{display:flex;align-items:center;gap:9px;font-size:14px}
-.permission-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#dff6ea;color:#087b48;font-weight:750}
-.permission-app small{margin-left:auto;color:#5c6761;font-size:11px}
-.permission-example h2{font-size:18px;margin-top:20px}
-.permission-explanation{margin:6px 0 15px;color:#5e6862;font-size:13px}
-.permission-account{display:flex;align-items:center;gap:11px;padding:11px 2px;border-block:1px solid #edf0ee}
-.permission-avatar{display:grid;place-items:center;width:39px;height:39px;border-radius:7px;background:#ecf0ee;color:#465850;font-size:14px;font-weight:650}
-.permission-account strong{font-size:14px}.permission-account .meta{color:#586862}
-.permission-check{margin-left:auto;color:#087b48;font-size:20px;font-weight:650}
-.permission-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:23px 10px 0}
-.permission-actions button{min-height:44px;border:0;border-radius:8px;font-size:15px;font-weight:700}
-.permission-deny{color:#087246;background:#f1f2f1}.permission-deny:hover{background:#e8ebe8}
-.permission-allow{color:#fff;background:#00854b}.permission-allow:hover{background:#007742}
+.screen:has(.permission-example[open])::after{content:"";position:absolute;inset:0;background:#0009;z-index:4}
+.permission-app{display:flex;align-items:center;gap:8px;color:#141a1f;font-size:14px;line-height:28px}
+.permission-app strong{font-weight:500}
+.permission-icon{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#e53e3e;color:#fff;font-size:11px;font-weight:600}
+.permission-info{display:block;margin-left:auto;flex:none}
+.permission-example h2{margin-top:12px;font-size:16px;line-height:22px;font-weight:600}
+.permission-example>h2:first-child{margin-top:0}
+.permission-explanation{margin-top:5px;color:#999;font-size:14px;line-height:20px}
+.permission-actions{display:grid;gap:12px;margin-top:34px}
+.permission-actions button,.permission-other-form button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:72px;padding:8px;border:0;border-radius:8px;background:#fff;color:#222;font-size:16px;line-height:20px;
+}
+.permission-actions small{color:#999;font-size:12px;line-height:16px}
+.permission-other{display:block;margin:49px auto 0;padding:3px 8px;border:0;background:none;color:#3e517a;font-size:14px;line-height:20px}
+.permission-other-form{display:grid;gap:12px;margin-top:28px}
+.permission-other-form label{display:grid;gap:8px;font-size:14px}
+.permission-other-form input{width:100%;min-height:44px;padding:8px 12px;border:1px solid #dedee2;border-radius:8px;background:#fff;color:#222}
+.permission-other-form button{min-height:48px}
 /* Layout from Figma's scan enrollment frames. The handset stays at 375 × 812. */
 .screen.is-figma-scan{display:grid;grid-template-rows:44px 45px minmax(0,1fr) auto 34px;background:#fff;color:#1c2329}
 .is-figma-scan .status{height:44px;align-items:center;padding:0 14px 0 32px;background:#fff;font-size:15px;font-weight:550}
@@ -494,19 +500,25 @@ dialog{position:fixed;inset:auto auto max(12px,calc((100dvh - var(--screen-heigh
 .is-post-match.main-list main{background:#fafafa}
 .is-post-match .figma-brand{font-weight:500}
 .match-home{padding:16px}
-.match-home-banner{height:144px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff;border-radius:12px;padding:22px 19px 12px}
+.match-home-banner{height:136px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff;border-radius:12px;padding:18px 19px 12px}
 .match-home-banner::before{content:"";position:absolute;inset:-1px;z-index:-1;background:
   linear-gradient(180deg,#fad0d04d 20.139%,#ffe9e999 46.862%,#fad0d033);filter:blur(2px)}
-.match-home-banner .copy{position:relative;z-index:1;width:192px}
+.match-home-banner .copy{position:relative;z-index:1;display:grid;justify-items:start;gap:4px;width:192px}
 .match-home-banner h1{font-size:20px;line-height:32px;letter-spacing:0;font-weight:600}
 .match-home-banner h1 span{color:#e43f33}
-.match-home-banner p{font-size:12px;line-height:18px;margin-top:4px}
+.match-home-banner p{font-size:12px;line-height:18px}
 .match-home-banner p span{display:block}.match-home-banner p span+span{margin-top:2px}
-.match-home-banner button{background:none;border:0;padding:3px 0;color:#e43f33;font-size:13px}
+.match-home-banner button{display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;color:#e43f33;font-size:13px;line-height:20px}
+.match-home-banner button span{font-size:20px;line-height:15px}
 .match-home-banner img{position:absolute;display:block}
-.match-home-banner .art{top:18px;left:173px;width:172.5px;height:115px;object-fit:cover}
-.match-home-banner .shadow{top:103.8px;left:224.6px;transform:rotate(-2.23deg)}
-.match-home-banner .shadow-small{top:112px;left:281.6px}
+.match-home-banner .art{top:12px;left:154px;width:189px;height:126px;object-fit:cover}
+.match-home-banner .shadow{top:106.33px;left:210.89px;transform:rotate(-2.23deg)}
+.match-home-banner .shadow-small{top:115.23px;left:273.1px}
+.match-supplement-reminder{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;margin-top:12px;padding:10px 12px;border:0;border-radius:8px;background:#fff5e8;color:rgba(0,7,20,.62);font:400 13px/20px "Noto Sans SC","PingFang SC",sans-serif;text-align:left}
+.match-supplement-reminder .reminder-copy{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.match-supplement-reminder .reminder-icon{display:grid;place-items:center;height:20px;flex:none}
+.match-supplement-reminder img{display:block}
+.match-supplement-reminder .reminder-link{flex:none;color:#e48b33;font-weight:500;line-height:18px;white-space:nowrap}
 .match-home .match-heading{margin:16px 0 12px;padding-left:12px}
 .match-home .match-heading h2{font-size:18px;line-height:28px;position:relative;font-weight:650}
 .match-home .match-heading h2::before{content:"";position:absolute;left:-12px;top:6px;width:4px;height:16px;border-radius:0 4px 4px 0;background:#e43f33}
