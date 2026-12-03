@@ -334,8 +334,11 @@ function renderRematchStatus() {
     '</span><div><p class="status-title">' + title + '</p><p class="status-note">' + description + '</p></div></div>' +
     (ready ? button("更新列表", "show-new", "") : "") + '</div>';
 }
+function pendingSupplementApplications() {
+  return state.apps.filter((app) => app.status === "supplement");
+}
 function renderSupplementReminder() {
-  const count = state.apps.filter((app) => app.status === "supplement").length;
+  const count = pendingSupplementApplications().length;
   if (!count) return "";
   return button('<span class="reminder-copy"><span class="reminder-icon">' + postImage("reminder-bell.svg") +
     '</span><span>有 ' + count + ' 个项目资料待补充</span></span><span class="reminder-link">去补充</span>',
@@ -719,7 +722,11 @@ function chooseFlow(flow, focusTab = false) {
 const actions = {
   tab: (id) => navigate(id),
   files: () => navigate("files"),
-  "pending-supplements": () => navigate("apps", {filter:"supplement"}),
+  "pending-supplements": () => {
+    const pending = pendingSupplementApplications();
+    if (pending.length === 1) actions.application(appKey(pending[0]));
+    else if (pending.length > 1) navigate("apps", {filter:"supplement"});
+  },
   "first-upload": () => navigate("match", {stage:state.scanSubmitted ? "scan-home" : "upload"}),
   matches: () => navigate("match"),
   back: () => {
