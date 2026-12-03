@@ -111,6 +111,12 @@ function render() {
   view.parentElement.classList.toggle("has-post-tabs", postTabs);
   view.parentElement.classList.toggle("has-library-note", libraryNote);
   get("library-note").hidden = !libraryNote;
+  const libraryRematch = get("library-rematch");
+  const matching = Boolean(state.job);
+  libraryRematch.disabled = matching;
+  libraryRematch.setAttribute("aria-busy", String(matching));
+  libraryRematch.querySelector("img").src = "figma-match-assets/" + (matching ? "rematch-loading.svg" : "library-rematch.svg");
+  get("library-rematch-label").textContent = matching ? "匹配中" : "重新匹配";
   view.parentElement.classList.toggle("main-list", postTabs && route.tab !== "files");
   view.parentElement.classList.toggle("is-figma-receipt", route.stage === "receipt");
   const footer = get("figma-footer");
@@ -162,8 +168,8 @@ function renderStage() {
     case "upload":
       return renderScanUpload();
     case "receipt":
-      return '<section class="figma-receipt" aria-labelledby="submission-title">' + figmaImage("receipt-success.svg") +
-        '<h1 id="submission-title">提交成功</h1><p>我们已接收到您上传的病历材料，正在为您匹配合适的临床试验项目。预计约需 10 分钟完成匹配，请 10 分钟后重新进入查看结果；有结果后也将第一时间通知您。</p>' +
+      return '<section class="figma-receipt" aria-labelledby="submission-title"><div class="receipt-card">' + figmaImage("receipt-success.svg") +
+        '<h1 id="submission-title">提交成功</h1><p>我们已接收到您上传的病历材料，正在为您匹配合适的临床试验项目。预计约 10 分钟完成，请稍后查看。</p></div>' +
         button("返回", "scan-return", "figma-button") + '</section>';
   }
 }
@@ -203,7 +209,7 @@ function renderScanIntroduction(returned, about = false) {
     '<div class="copy"><h1>临床试验<span>招募平台</span></h1>' +
     (returned ? '<p>连接患者与临床研究，<br>为更多治疗选择提供机会</p>' : '<p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>') +
     image(prefix + "line.svg", 'class="underline"') + '</div></section><div class="figma-intro-body">' +
-    '<div class="figma-doctor">' + (state.doctor || about ? "绑定医生：" : "推荐医生：") + '<strong>刘志远</strong></div>' +
+    '<div class="figma-doctor">推荐医生：<strong>刘志远</strong></div>' +
     '<div class="figma-benefits' + (compact ? ' returned-benefits' : '') + '">' +
     benefits.map(([icon, title, caption]) => '<div class="figma-benefit"><span class="figma-benefit-icon">' +
       image((about ? "about-" : returned ? "returned-" : "benefit-") + icon + ".svg") + '</span><div><strong>' + title +
@@ -355,7 +361,6 @@ function renderMatches() {
     '<div class="copy"><h1>临床试验<span>招募平台</span></h1><p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>' +
     button('平台介绍<span aria-hidden="true">›</span>', "match-about", "") + '</div></section>' + renderSupplementReminder() +
     '<div class="row match-heading"><h2>项目匹配结果</h2>' +
-    button(postImage("rematch-icon.svg") + "<span>重新匹配</span>", "rematch", "match-rematch", state.job || state.latest ? "disabled" : "") +
     '</div>' + renderRematchStatus() + '<div class="match-filters" aria-label="筛选匹配项目">' + filters + '</div>' +
     '<div class="match-card-list">' + (ids.length ? ids.map(renderCard).join("") : '<p class="match-empty">暂无匹配项目</p>') + '</div></article>';
 }
@@ -370,9 +375,10 @@ function renderCard(id) {
 }
 function renderMatchSummary(project, app = null) {
   const address = app && project.addresses?.[app.center];
-  return '<div class="match-summary"><p><b>试验目的：</b>' + safe(project.summary) + '</p><p><b>适应症：</b>' +
-    safe(project.inclusion || project.indication) + '</p>' + (app ? '<p><b>报名中心：</b>' + '<span class="center-address">' + safe(app.center) +
-    (address ? '（' + safe(address) + '）' : '') + '</span></p>' : '') + '</div>';
+  const center = app ? '<p><b>报名中心：</b><span class="center-address">' + safe(app.center) +
+    (address ? '（' + safe(address) + '）' : '') + '</span></p>' : "";
+  return '<div class="match-summary">' + center + '<p><b>试验目的：</b>' + safe(project.summary) +
+    '</p><p><b>适应症：</b>' + safe(project.inclusion || project.indication) + '</p></div>';
 }
 function renderProject(id) {
   const project = projectById(id);
@@ -390,16 +396,16 @@ function matchBadge(app) {
 }
 function renderApps() {
   const filter = route.filter || "all";
-  const filters = [["all", "全部"], ...Object.entries(statuses).map(([id, status]) => [id, status.label])];
-  const buttons = filters.map(([id, label]) => button(label, "apps-filter", "", 'data-id="' + id +
-    '" aria-pressed="' + (filter === id) + '"')).join("");
-  const cards = state.apps.filter((app) => filter === "all" || app.status === filter).map((app) => {
+  const statusOrder = {supplement:0, review:1, passed:2, enrolled:3, rejected:4};
+  const ordered = state.apps.filter((app) => filter === "all" || app.status === filter);
+  ordered.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
+  const cards = ordered.map((app) => {
     const project = projectById(app.project);
     return button('<div class="row"><h3>' + safe(project.title) + '</h3>' + matchBadge(app) + '</div>' +
       renderMatchTags(project) + '<p><b>项目介绍：</b>' + safe(project.summary) + '</p><p class="center-label"><b>报名中心：</b>' +
       safe(app.center) + '</p>', "application", "match-card match-apps-card", 'data-id="' + appKey(app) + '"');
   }).join("");
-  return '<div class="match-apps-filters" aria-label="筛选报名状态">' + buttons + '</div><div class="match-card-list match-apps-list">' +
+  return '<div class="match-card-list match-apps-list">' +
     (cards || '<p class="match-empty">暂无报名记录</p>') + '</div>';
 }
 const feedbackContent = {
@@ -420,25 +426,9 @@ function renderMatchFeedback(app, onSupplementPage = false) {
 function renderApplication(id) {
   const app = applicationByKey(id);
   const project = projectById(app.project);
-  const [icon] = feedbackContent[app.status];
-  const dates = new Intl.DateTimeFormat("sv-SE", {year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"});
-  const recent = {
-    review:{label:"审核中", note:"等待报名信息审核"},
-    supplement:{label:"待补充材料", note:"请补充相关材料"},
-    passed:{label:"待入组", note:"待安排入组，等待工作人员联系"},
-  }[app.status];
-  const events = [...app.history].reverse();
-  if (recent) {
-    if (events[0]?.label === statuses[app.status].label) events.shift();
-    events.unshift(recent);
-  }
-  const timeline = events.map((event, index) => '<li><div class="track">' +
-    postImage((index === 0 || app.status === "rejected" ? icon + "-dot" : "timeline-dot") + ".svg", 'class="point"') +
-    (index < events.length - 1 ? postImage("timeline-line.svg", 'class="connector"') : '') + '</div><div><strong>' +
-    safe(event.label) + '</strong><p>' + safe(event.note || dates.format(event.time)) + '</p></div></li>').join("");
-  return '<article class="match-detail match-record"><div class="match-detail-header"><h1>' + safe(project.title) + '</h1>' +
-    matchBadge(app) + '</div>' + renderMatchTags(project) + renderMatchSummary(project, app) + renderMatchFeedback(app) +
-    '<section class="match-history"><h2>报名记录</h2><ol>' + timeline + '</ol></section></article>';
+  return '<article class="match-detail match-record"><div class="match-record-heading">' +
+    '<div class="match-detail-header"><h1>' + safe(project.title) + '</h1>' + matchBadge(app) + '</div>' +
+    renderMatchTags(project) + '</div>' + renderMatchFeedback(app) + renderMatchSummary(project, app) + '</article>';
 }
 function renderMatchSupplement() {
   const app = applicationByKey(route.application);
@@ -560,7 +550,7 @@ function reviewSheet(id) {
     '<button class="action full" type="submit">发送审核结果</button></form>');
 }
 function confirmRematch() {
-  if (state.job || state.latest) return;
+  if (state.job) return;
   const description = "将根据您最新的病历资料重新匹配，大概需要10分钟，期间不影响您的使用，匹配完成后会进行通知。";
   openPhoneConfirmation("是否重新匹配？", description, "重新匹配", "start-rematch",
     state.files.length ? "" : "disabled");
@@ -577,13 +567,15 @@ function openPhoneConfirmation(title, description, label, action, attributes) {
   sheet.querySelector(".rematch-cancel")?.focus();
 }
 function startMatch() {
-  if (state.job || state.latest) return;
+  if (state.job) return;
   if (!state.files.length) return flash("请先添加病历资料");
   sheet.close();
   state.round += 1;
+  state.latest = null;
   state.job = { round: state.round, due: Date.now() + 4500 };
   save();
-  navigate("match", state.visible ? {} : {stage:"receipt"});
+  if (route.tab === "files" && !route.stage) render();
+  else navigate("match", state.visible ? {} : {stage:"receipt"});
   queueMatch();
 }
 function queueMatch() {
@@ -704,6 +696,7 @@ function enroll() {
   });
   save();
   navigate(route.tab, {application:project.id, filter:route.filter});
+  flash("报名成功");
 }
 
 function chooseFlow(flow, focusTab = false) {
@@ -744,7 +737,6 @@ const actions = {
   },
   application: (id) => navigate(route.tab, {application:id, filter:route.filter}),
   "match-filter": (filter) => { route.filter = filter; render(); },
-  "apps-filter": (filter) => { route.filter = filter; render(); view.scrollTop = 0; },
   "match-about": () => {
     sheet.close();
     navigate(route.tab, {stage:"match-about", returnTo:route});
@@ -873,7 +865,7 @@ const actions = {
     navigate(route.returnTo.tab, route.returnTo);
     flash("已提交复审，材料已合并到我的资料");
   },
-  rematch: confirmRematch,
+  "library-rematch": confirmRematch,
   "start-rematch": startMatch,
   "show-new": showLatest,
   notification: openNotificationResult,
