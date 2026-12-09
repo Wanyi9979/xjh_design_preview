@@ -297,7 +297,7 @@
   function todayVisitRow(visit) {
     const store = window.clinicalVisitStore, state = store.status(visit);
     const buttons = taskActions('visit', todayVisits.indexOf(visit));
-    return `<tr><td>${participantNameLink(visit.participant,visit.participantId,visit.trial,visit.participantStatus,visit.projectId)}</td><td>${escapeMarkup(visit.participantId)}</td><td class="wb-today-trial">${escapeMarkup(visit.trial)}</td><td>${escapeMarkup(visit.name)}</td><td>${visitStatusMarkup(visit,'today',todayVisits.indexOf(visit))}</td><td>${dateWindowMarkup(visit.plannedDate,visit.windowStart+' ～ '+visit.windowEnd)}</td><td>${escapeMarkup(visit.appointmentDate)}</td><td><div class="wb1-table-actions">${buttons}</div></td></tr>`;
+    return `<tr><td>${participantNameLink(visit.participant,visit.participantId,visit.trial,visit.participantStatus,visit.projectId)}</td><td>${escapeMarkup(visit.participantId)}</td><td class="wb-today-trial">${escapeMarkup(visit.trial)}</td><td>${escapeMarkup(visit.name)}</td><td>${visitStatusMarkup(visit,'today',todayVisits.indexOf(visit))}</td><td>${dateWindowMarkup(visit.plannedDate,visit.windowStart+' ～ '+visit.windowEnd)}</td><td>${escapeMarkup(visit.actualDate || '-')}</td><td>${escapeMarkup(visit.appointmentDate)}</td><td><div class="wb1-table-actions">${buttons}</div></td></tr>`;
   }
 
   function renderOverview(visits, matchesTrial, center, centers) {
@@ -329,7 +329,7 @@
     missedVisitNotice.innerHTML=missedVisits.length?`<span>有<strong>${missedVisits.length}</strong>次访视已超过计划日期，尚未执行或调整，请及时处理</span><a href="${escapeMarkup(calendarURL({missedAppointments:'1',referenceDate:P.today,from:'workbench'}))}" aria-label="查看待处理访视">查看 ›</a>`:'';
     const todayTasks = tasksByCategory[todayCategory];
     if (todayCategory === 'execution') todayTasks.sort(byExecutionDeadline);
-    renderTaskColumns(todayTable, todayCategory === 'visits' ? [['参与试验',22],['访视',18],['访视状态',10],['计划日期 / 访视窗口',24],['预约日期',14]] : taskFields(todayCategory));
+    renderTaskColumns(todayTable, todayCategory === 'visits' ? [['参与试验',22],['访视',18],['访视状态',10],['计划日期 / 访视窗口',24],['访视日期',14],['预约日期',14]] : taskFields(todayCategory));
     const todayPage = paginateToday(todayTasks, JSON.stringify([todayCategory, projectFilter.value, center]));
     const participantStates = new Map(visits.map(visit => [P.personKey(visit), visit.participantStatus]));
     todayRows.innerHTML = todayPage.length ? todayPage.map(task =>
@@ -471,14 +471,14 @@
   function sharedTaskRow(kind, row, state) {
     const source = { execution: executionTasks, followup: followupTasks, appointment: appointmentTasks }[kind];
     const actions = taskActions(kind, source.indexOf(row));
-    if (kind === 'appointment') return `<tr>${participantColumns(row.participant, row.participantId, row.trial, state, row.projectId)}<td>${escapeMarkup(row.trial)}</td><td>${escapeMarkup(row.name)}</td><td>${dateWindowMarkup(row.plannedDate,row.windowStart+' ～ '+row.windowEnd)}</td><td>${escapeMarkup(row.appointmentDate||'未预约')}</td><td><div class="wb1-table-actions">${actions}</div></td></tr>`;
+    if (kind === 'appointment') return `<tr>${participantColumns(row.participant, row.participantId, row.trial, state, row.projectId)}<td>${escapeMarkup(row.trial)}</td><td>${escapeMarkup(row.name)}</td><td>${dateWindowMarkup(row.plannedDate,row.windowStart+' ～ '+row.windowEnd)}</td><td>${escapeMarkup(row.actualDate||'-')}</td><td>${escapeMarkup(row.appointmentDate||'未预约')}</td><td><div class="wb1-table-actions">${actions}</div></td></tr>`;
     if (kind === 'followup') return `<tr>${participantColumns(row.participant, row.participantId, row.trial, state, row.projectId)}<td>${escapeMarkup(row.trial)}</td><td>${escapeMarkup(row.date)}</td><td>${escapeMarkup(row.content)}</td><td><span class="wb1-execution-status">${{ pending: '待完成', completed: '已完成', none: '无需处理' }[row.scope]}</span></td><td><div class="wb1-table-actions">${actions}</div></td></tr>`;
     const statusClass = executionStatusClass(row);
     return `<tr>${participantColumns(row.participant, row.participantId, row.trial, state, row.projectId)}<td class="is-strong">${row.task}</td><td>${row.trial}</td><td>${escapeMarkup(row.visit)}</td><td><div class="wb1-execution-node"><strong>${row.relativeDay}</strong><span>${row.sequence}</span></div></td><td>${dateWindowMarkup(row.plannedAt, row.window)}</td><td><span class="wb1-execution-status${statusClass}">${row.status==='待执行'?'待处理':row.status}</span></td><td><div class="wb1-table-actions">${actions}</div></td></tr>`;
   }
 
   function taskFields(mode) {
-    if (mode === 'appointment') return [['参与试验',20],['访视',16],['计划日期/访视窗口',22],['预约日期',12]];
+    if (mode === 'appointment') return [['参与试验',20],['访视',16],['计划日期/访视窗口',22],['访视日期',12],['预约日期',12]];
     if (mode === 'followup') return [['参与试验',20],['计划跟进日期',14],['跟进内容',28],['状态',10]];
     return [
       ['任务名称', 10], ['参与试验', 9], ['访视', 7], ['处理节点', 6],

@@ -127,12 +127,11 @@
     open('访视执行',`<p class="wb-task-subject">${escape(visit.participant||visit.person?.name||'')} · ${escape(visit.participantId)} · ${escape(visit.name)}</p>${projectMarkup({...visit,projectId,trial:projectName})}
       <div class="wb-visit-date-field"><label for="wb-execution-visit-date">访视日期 <em data-visit-date-required hidden>*</em></label><input id="wb-execution-visit-date" data-visit-date type="date" max="${escape(today)}" value="${escape(visitDate)}"><span>计划日期 ${escape(visit.plannedDate||'未设置')}</span></div>
       <div class="wb-visit-date-update" data-visit-date-update hidden><span>未来访视计划日期是否按照访视日期更新？</span><label><input type="radio" name="update-future-visits" value="no" checked>否</label><label><input type="radio" name="update-future-visits" value="yes">是</label></div>
-      <section data-step-one><div class="wb-execution-tabs"><div class="wb-execution-tablist" role="tablist" aria-label="访视项"><button type="button" role="tab" aria-selected="true" class="is-active" data-execution-tab="current">访视项处理 <small>${items.length-historyNames.size}</small></button><button type="button" role="tab" aria-selected="false" data-execution-tab="history">历史处理结果 <small>${historyNames.size}</small></button></div><input class="wb-item-search" data-item-search type="search" aria-label="按访视项名称搜索" placeholder="搜索访视项名称"></div><div class="wb-execution-label wb-execution-checklist-heading" hidden><small data-item-selected-count>已选 0 项</small><div class="wb-item-batch" hidden><div class="wb-item-batch-actions"><strong>批量处理</strong><button type="button" data-batch-status="done">已完成</button><button type="button" data-batch-status="pending">未完成</button><button type="button" data-batch-status="none">无需处理</button></div></div></div>
+      <section data-step-one><div class="wb-execution-tabs"><div class="wb-execution-tablist" role="tablist" aria-label="访视项"><button type="button" role="tab" aria-selected="true" class="is-active" data-execution-tab="current">待处理 <small>${items.length-historyNames.size}</small></button><button type="button" role="tab" aria-selected="false" data-execution-tab="history">历史处理 <small>${historyNames.size}</small></button></div><input class="wb-item-search" data-item-search type="search" aria-label="按访视项名称搜索" placeholder="搜索访视项名称"></div><div class="wb-execution-label wb-execution-checklist-heading" hidden><small data-item-selected-count>已选 0 项</small><div class="wb-item-batch" hidden><div class="wb-item-batch-actions"><strong>批量处理</strong><button type="button" data-batch-status="done">已完成</button><button type="button" data-batch-status="pending">未完成</button><button type="button" data-batch-status="none">无需处理</button></div></div></div>
       <div class="wb-item-list-head"><label class="wb-item-check-all" data-current-check-all><input type="checkbox" data-item-select-all aria-label="全选当前访视项"><span>访视项</span></label><span data-history-head hidden>访视项</span><span>状态</span></div><div class="wb-item-rows" data-item-rows></div></section>`,()=>{
         validateStates();
         const g=grouped();
-        if(g.done.length||g.pending.length){openDetails();return false;}
-        persist();
+        openDetails();return false;
       },'保存');
     dialog.classList.add('is-item-execution','is-two-step-execution');
     const form=dialog.querySelector('form'),rows=form.querySelector('[data-item-rows]'),footer=form.querySelector('footer');
@@ -146,7 +145,9 @@
     form.noValidate=true;
     const summary=document.createElement('p');summary.className='wb-execution-progress';summary.setAttribute('role','status');footer.prepend(summary);
     const alert=form.querySelector('[role=alert]');
-    function updateSummary(){const g=grouped();summary.textContent=`已完成 ${g.done.length+locked.size} 项 · 未完成 ${g.pending.length} 项 · 无需处理 ${g.none.length} 项`;form.querySelector('[data-visit-date-required]').hidden=g.pending.length>0||items.some(name=>!states[name]);}
+    const dateArea=document.createElement('section');dateArea.className='wb-visit-date-summary';dateArea.hidden=true;dateArea.append(form.querySelector('.wb-visit-date-field'),form.querySelector('[data-visit-date-update]'));form.querySelector('.wb-task-operation-body').append(dateArea);
+
+    function updateSummary(){const g=grouped();summary.textContent=`已完成 ${g.done.length+locked.size} 项 · 未完成 ${g.pending.length} 项 · 无需处理 ${g.none.length} 项`;dateArea.querySelector('[data-visit-date-required]').hidden=g.pending.length>0||items.some(name=>!states[name]);}
     const visibleNames=()=>items.flatMap((name,index)=>!locked.has(name)&&historyNames.has(name)===(activeTab==='history')&&name.toLowerCase().includes(searchText)?[index]:[]);
     function syncSelected(){
       const selectedCount=form.querySelector('[data-item-selected-count]');
@@ -176,6 +177,8 @@
       if(items.some(name=>!states[name]))throw Error('请为每个访视项选择状态');
       const missing=grouped().none.find(name=>!noneReasons[name]?.trim());
       if(missing)throw Error(missing+'：请填写无需处理原因');
+    }
+    function validateVisitDate(){
       if(visitDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(visitDate)||visitDate>today))throw Error('访视日期不能晚于今天');
       if(!grouped().pending.length&&!visitDate)throw Error('没有未完成访视项时，请填写访视日期');
     }
@@ -184,7 +187,8 @@
       popup.innerHTML=`<form novalidate><header><h2>填写处理信息</h2><button type="button" data-details-close aria-label="关闭">×</button></header><div class="wb-task-operation-body"><div data-done-section></div><div data-pending-section></div><p role="alert" class="wb-task-error"></p></div><footer><button type="button" data-details-close>取消</button><button type="submit" class="primary">确认保存</button></footer></form>`;
       document.body.append(popup);
       popup.querySelectorAll('[data-details-close]').forEach(button=>button.addEventListener('click',()=>popup.close()));
-      popup.addEventListener('close',()=>popup.remove(),{once:true});
+      popup.addEventListener('close',()=>{dateArea.hidden=true;form.querySelector('.wb-task-operation-body').append(dateArea);popup.remove();},{once:true});
+      dateArea.hidden=false;popup.querySelector('form').insertBefore(dateArea,popup.querySelector('footer'));
       popup.addEventListener('input',event=>{
         if(event.target.matches('[data-done-date]')){doneDate=event.target.value;const label=popup.querySelector('[data-done-reason]');if(label)label.hidden=visit.noWindow||!doneDate||doneDate>=visit.windowStart&&doneDate<=visit.windowEnd;}
         if(event.target.matches('[data-done-reason-input]'))doneReason=event.target.value;
@@ -195,6 +199,7 @@
       popup.querySelector('form').addEventListener('submit',event=>{
         event.preventDefault();
         try{
+          validateVisitDate();
           if(grouped().pending.length&&!mode)throw Error('请选择未完成项的处理方式');
           persist();window.saveResearchDemo();popup.close();close();refresh();window.dispatchEvent(new Event('workbench-tasks-changed'));
         }catch(error){popup.querySelector('[role=alert]').textContent=error.message;}
@@ -203,11 +208,11 @@
     }
     function syncVisitDate(){
       const hidden=!visitDate||!visit.plannedDate||visitDate===visit.plannedDate;
-      form.querySelector('[data-visit-date-update]').hidden=hidden;
-      if(hidden){updateFuture=false;form.querySelector('[name="update-future-visits"][value="no"]').checked=true;}
+      dateArea.querySelector('[data-visit-date-update]').hidden=hidden;
+      if(hidden){updateFuture=false;dateArea.querySelector('[name="update-future-visits"][value="no"]').checked=true;}
     }
-    form.querySelector('[data-visit-date]').addEventListener('input',event=>{visitDate=event.target.value;syncVisitDate();alert.textContent='';});
-    form.querySelectorAll('[name="update-future-visits"]').forEach(input=>input.addEventListener('change',()=>{updateFuture=form.querySelector('[name="update-future-visits"]:checked')?.value==='yes';}));
+    dateArea.querySelector('[data-visit-date]').addEventListener('input',event=>{visitDate=event.target.value;syncVisitDate();alert.textContent='';});
+    dateArea.querySelectorAll('[name="update-future-visits"]').forEach(input=>input.addEventListener('change',()=>{updateFuture=dateArea.querySelector('[name="update-future-visits"]:checked')?.value==='yes';}));
     form.querySelectorAll('[data-execution-tab]').forEach(button=>button.addEventListener('click',()=>{
       activeTab=button.dataset.executionTab;selected.clear();searchText='';form.querySelector('[data-item-search]').value='';
       form.querySelectorAll('[data-execution-tab]').forEach(tab=>{const active=tab===button;tab.classList.toggle('is-active',active);tab.setAttribute('aria-selected',String(active));});

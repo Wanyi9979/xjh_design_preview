@@ -338,3 +338,17 @@ html[data-clinical-module=research] .participant-task-controls>[data-task-add]{f
 @container visit-content (max-width:440px){
  .profile-info-body .profile-visit-overview .profile-visit-facts{grid-template-columns:1fr 1fr;grid-template-areas:"plan appointment" "window window";gap:12px 20px;}
 }
+
+/* Show the recorded visit date alongside the other visit facts. */
+@container visit-content (min-width:1000px){
+ .profile-info-section .profile-visit-overview{grid-template-columns:93px 32px 93px 32px 93px 32px max-content 40px max-content 40px max-content 40px max-content minmax(0,1fr)}
+ .profile-visit-facts>div:nth-child(4){grid-column:11}
+ .profile-visit-facts>div:nth-child(3){grid-column:13}
+}
+@container visit-content (max-width:999px){
+ .profile-info-body .profile-visit-overview .profile-visit-facts{grid-template-columns:max-content max-content;grid-template-areas:"plan actual" "window appointment";gap:12px 24px}
+ .profile-visit-facts>div:nth-child(4){grid-area:actual}
+}
+@container visit-content (max-width:440px){
+ .profile-info-body .profile-visit-overview .profile-visit-facts{grid-template-columns:1fr 1fr;gap:12px 20px}
+}

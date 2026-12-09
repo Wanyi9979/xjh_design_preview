@@ -27,7 +27,7 @@
   const panel = document.getElementById('visit-view');
   panel.innerHTML = `
     <div class="visit-filter-context" data-visit-context role="status"></div>
-    <div class="table-wrap" data-visit-list><table class="visit-table"><colgroup><col style="width:150px"><col style="width:180px"><col style="width:160px"><col style="width:105px"><col style="width:85px"><col style="width:235px"><col style="width:115px"><col style="width:95px"><col style="width:80px"></colgroup><thead><tr><th>参与者</th><th>参与试验</th><th>访视</th><th>访视版本</th><th>访视状态</th><th>计划日期 / 访视窗口</th><th>预约日期</th><th>关联任务</th><th>操作</th></tr></thead><tbody data-visit-rows></tbody></table></div>`;
+    <div class="table-wrap" data-visit-list><table class="visit-table"><colgroup><col style="width:150px"><col style="width:180px"><col style="width:160px"><col style="width:105px"><col style="width:85px"><col style="width:235px"><col style="width:115px"><col style="width:115px"><col style="width:95px"><col style="width:80px"></colgroup><thead><tr><th>参与者</th><th>参与试验</th><th>访视</th><th>访视版本</th><th>访视状态</th><th>计划日期 / 访视窗口</th><th>访视日期</th><th>预约日期</th><th>关联任务</th><th>操作</th></tr></thead><tbody data-visit-rows></tbody></table></div>`;
   const progressFilter = document.getElementById('visit-progress-filter');
   const appointmentFilter = document.getElementById('visit-appointment-filter');
   const windowFilter = document.getElementById('visit-time-window-filter');
@@ -54,6 +54,16 @@
   let department = params.get('department') || '';
   let group = params.get('group') || '';
   const progress = visit => store.status(visit);
+  function compareVisits(a,b){
+    const priority={activated:0,partial:1,completed:2,terminated:3};
+    const stateOrder=(priority[progress(a)]??4)-(priority[progress(b)]??4);
+    if(stateOrder)return stateOrder;
+    const plannedOrder=(a.plannedDate||'9999-12-31').localeCompare(b.plannedDate||'9999-12-31');
+    if(plannedOrder)return plannedOrder;
+    const joinedAt=visit=>Date.parse(visit.person?.addedAt||'')||0;
+    return joinedAt(b)-joinedAt(a);
+  }
+
   const windowState = visit => store.windowStatus(visit, today);
   const isPending = visit => ['activated','partial'].includes(progress(visit));
   const dateFor = visit => visit.appointmentDate || visit.plannedDate;
@@ -228,7 +238,7 @@
         (!appointmentFilter.value || store.appointmentStatus(visit) === appointmentFilter.value) &&
         matchesWindow(visit) &&
         (!startFilter.value || dateFor(visit) >= startFilter.value) && (!endFilter.value || dateFor(visit) <= endFilter.value);
-    }).sort((a, b) => (b.plannedDate || '').localeCompare(a.plannedDate || '') || a.participantId.localeCompare(b.participantId));
+    }).sort(compareVisits);
       const pageRows = window.directoryPagination.slice(visible,'visits',renderVisits,'次访视');
       visitRows.innerHTML = pageRows.length ? pageRows.map(visit => {
         const index = visits.indexOf(visit), state = progress(visit), period = windowState(visit);
@@ -236,10 +246,11 @@
           <td><div class="visit-person"><a class="participant-link name" href="${escape(detailURL(visit))}">${escape(visit.person.name)}</a><small>${escape(visit.participantId)}<em class="status ${{'已入组':'enrolled','筛选中':'screening','筛选失败':'failed','随访中':'following','研究结束':'ended','已终止':'ended','终止':'ended'}[visit.person.status]||'ended'}">${escape(visit.person.status)}</em></small></div></td>
           <td><div class="visit-study">${escape(projectCatalog[visit.projectId] || visit.projectId)}</div></td>
           <td><div class="visit-name-with-window"><span>${escape(visit.name)}</span>${period ? `<span class="visit-window ${period}">${{ upcoming: '未到窗口', window: '窗口期内', overdue: '已超窗', none:'暂无窗口' }[period]}</span>` : ''}</div></td><td><span class="protocol-tag">${escape(visit.protocolVersion)}</span></td><td>${state === 'partial' ? `<button type="button" class="visit-progress ${state} visit-completion-trigger" data-visit-completion="${index}" aria-expanded="false" aria-controls="visit-completion-popover" aria-label="进行中，查看访视项完成情况">${store.statusLabels[state]}</button>` : `<span class="visit-progress ${state}">${store.statusLabels[state]}</span>`}</td><td><div class="visit-plan"><div class="visit-plan-date">${escape(visit.plannedDate)}</div><small>${visit.noWindow?'暂无窗口':`${escape(visit.windowStart)} ～ ${escape(visit.windowEnd)}`}</small></div></td>
+          <td>${escape(visit.actualDate || '-')}</td>
           <td>${escape(visit.appointmentDate || '未预约')}</td>
           <td>${taskProgressMarkup(visit, index)}</td>
           <td><div class="visit-row-actions">${rowActions(visit)}</div></td></tr>`;
-      }).join('') : `<tr><td class="visit-empty" colspan="9">${invalidRange ? '开始日期不能晚于结束日期，请调整筛选范围' : '暂无匹配访视，可调整或重置筛选条件'}</td></tr>`;
+      }).join('') : `<tr><td class="visit-empty" colspan="10">${invalidRange ? '开始日期不能晚于结束日期，请调整筛选范围' : '暂无匹配访视，可调整或重置筛选条件'}</td></tr>`;
     context.hidden = !(appointmentOverdue || visitId || calendarOnly || pendingOnly || calendarWindow || department || group);
     context.innerHTML = `${appointmentOverdue?'<span>今日之前未执行或调整的访视</span>':''}${visitId ? '<span>从工作台打开的访视</span>' : ''}${calendarOnly ? '<span>来自访视日历</span>' : ''}${pendingOnly ? '<span>仅待访视</span>' : ''}${calendarWindow ? '<span>即将访视</span>' : ''}${calendarOnly && (startFilter.value || endFilter.value) ? `<span>${escape(startFilter.value || '不限')} ～ ${escape(endFilter.value || '不限')}</span>` : ''}${department || group ? `<span>${escape([department, group].filter(Boolean).join(' / '))}</span>` : ''}${!context.hidden ? '<button type="button" data-clear-visit-scope>清除带入条件</button>' : ''}`;
     syncURL();

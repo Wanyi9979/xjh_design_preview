@@ -430,15 +430,15 @@ html[data-workbench-style=figma] .wb-list-filters input::placeholder{color:var(-
 .wb-task-operation.is-two-step-execution .wb-item-status-control{flex-wrap:nowrap;width:100%;}
 .wb-task-operation.is-two-step-execution .wb-item-status-control select{flex:0 0 160px;}
 .wb-task-operation.is-two-step-execution .wb-item-status-control textarea{flex:1 1 auto;min-width:0;}
-.is-item-execution .wb-visit-date-field{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--text-secondary);}
-.is-item-execution .wb-visit-date-field label{display:inline-flex;flex-direction:row;align-items:center;gap:3px;flex:none;width:auto;margin:0;color:var(--text-primary);font-size:13px;white-space:nowrap;}
-.is-item-execution .wb-visit-date-field label em:not([hidden]){display:inline;color:var(--status-error);}
-.is-item-execution .wb-visit-date-field label em[hidden]{display:none;}
-.is-item-execution .wb-visit-date-field input{width:170px;min-height:34px;margin:0;padding:0 10px;font:inherit;font-size:12px;}
-.is-item-execution .wb-visit-date-update{display:flex;align-items:center;gap:18px;flex-wrap:nowrap;margin:0 0 14px;color:var(--text-secondary);font-size:12px;}
-.is-item-execution .wb-visit-date-update[hidden]{display:none;}
-.is-item-execution .wb-visit-date-update label{display:inline-flex;flex-direction:row;align-items:center;gap:5px;flex:none;width:auto;margin:0;white-space:nowrap;}
-.is-item-execution .wb-visit-date-update input{width:14px;height:14px;min-height:14px;margin:0;accent-color:var(--brand-primary);}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-field{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--text-secondary);}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-field label{display:inline-flex;flex-direction:row;align-items:center;gap:3px;flex:none;width:auto;margin:0;color:var(--text-primary);font-size:13px;white-space:nowrap;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-field label em:not([hidden]){display:inline;color:var(--status-error);}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-field label em[hidden]{display:none;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-field input{width:170px;min-height:34px;margin:0;padding:0 10px;font:inherit;font-size:12px;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-update{display:flex;align-items:center;gap:18px;flex-wrap:nowrap;margin:0 0 14px;color:var(--text-secondary);font-size:12px;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-update[hidden]{display:none;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-update label{display:inline-flex;flex-direction:row;align-items:center;gap:5px;flex:none;width:auto;margin:0;white-space:nowrap;}
+:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-update input{width:14px;height:14px;min-height:14px;margin:0;accent-color:var(--brand-primary);}
 .wb-task-operation.is-item-execution>form>header{align-items:flex-start;padding:12px 22px;}
 .is-item-execution .wb-execution-header-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
 .is-item-execution .wb-execution-header-meta{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;}
@@ -462,7 +462,7 @@ html[data-workbench-style=figma] .wb-list-filters input::placeholder{color:var(-
 .is-item-execution .wb-execution-checklist-heading>.wb-item-search{min-width:120px;}
 .is-item-execution .wb-item-list-head [data-current-check-all][hidden],.is-item-execution .wb-item-list-head [data-history-head][hidden]{display:none;}
 .is-item-execution .wb-item-row:has(.wb-item-locked),.is-item-execution .wb-item-row:has(.wb-item-locked):hover{background:var(--surface-content);}
-@media(max-width:600px){.is-item-execution .wb-execution-tabs,.is-item-execution .wb-execution-checklist-heading,.is-item-execution .wb-visit-date-update{flex-wrap:wrap;}.is-item-execution .wb-execution-tabs>.wb-item-search{margin:0 0 8px;}}
+@media(max-width:600px){.is-item-execution .wb-execution-tabs,.is-item-execution .wb-execution-checklist-heading,:is(.is-item-execution,.wb-item-details-dialog) .wb-visit-date-update{flex-wrap:wrap;}.is-item-execution .wb-execution-tabs>.wb-item-search{margin:0 0 8px;}}
 .wb-task-operation.wb-item-details-dialog{width:min(560px,calc(100vw - 32px));}
 .wb-item-details-dialog .wb-task-operation-body{padding:16px 24px 24px;}
 .wb-item-details-dialog .wb-item-step-section{padding:14px 0;border-bottom:1px solid var(--border-default);}
@@ -527,3 +527,27 @@ html[data-workbench-style=figma] .wb-list-filters input::placeholder{color:var(-
 .wb-task-operation.is-appointment .wb-appointment-state[data-state="已完成"]{background:var(--status-success-soft);color:var(--status-success)}
 .wb-task-operation.is-appointment .wb-appointment-state[data-state="无需处理"]{background:var(--status-inactive-soft);color:var(--status-inactive)}
 .wb-task-operation.is-appointment .wb-appointment-state[data-state="待发放"],.wb-task-operation.is-appointment .wb-appointment-state[data-state="待执行"],.wb-task-operation.is-appointment .wb-appointment-state[data-state="待完成"]{background:var(--status-warning-soft);color:var(--status-warning)}
+
+.is-item-execution .wb-execution-search-bar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.wb-item-details-dialog .wb-visit-date-summary{background:#f7f8fa;border-radius:6px;padding:16px;margin-top:20px}
+.wb-item-details-dialog .wb-visit-date-summary .wb-visit-date-field{margin-bottom:0}
+.wb-item-details-dialog .wb-visit-date-summary .wb-visit-date-update{margin:12px 0 0;flex-wrap:wrap}
+
+/* Segmented visit execution tabs match participant task categories. */
+.is-item-execution .wb-execution-tabs{border-bottom:0;justify-content:space-between;margin-bottom:14px;gap:16px}
+.is-item-execution .wb-execution-tablist{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:6px;background:var(--surface-secondary,#eef0fa)}
+.is-item-execution .wb-execution-tablist button{min-height:32px;padding:0 12px;border:0;border-radius:5px;color:var(--text-muted);background:transparent;font-weight:400}
+.is-item-execution .wb-execution-tablist button.is-active{background:#fff;color:var(--brand-primary);box-shadow:0 1px 3px #253b5b08;font-weight:500}
+.is-item-execution .wb-execution-tablist button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:1px}
+.is-item-execution .wb-execution-tablist small{color:var(--text-secondary);font-weight:400}
+.is-item-execution .wb-execution-tabs>.wb-item-search{margin:0 0 0 auto;width:200px;max-width:100%}
+
+.wb-task-operation.wb-item-details-dialog textarea::placeholder{color:#8996A8!important;-webkit-text-fill-color:#8996A8!important;opacity:1!important}
+.wb-item-details-dialog .wb-task-operation-body{min-height:0;flex:1 1 auto}
+.wb-item-details-dialog form>.wb-visit-date-summary{flex:0 0 auto;margin:0 24px 20px}
+
+/* Figma visit-date footer: full-width gray strip with a top divider. */
+.wb-item-details-dialog form>.wb-visit-date-summary{margin:0;padding:12px 16px;border-top:1px solid #e6ebf2;border-radius:0;background:#f7f8fa}
+.wb-item-details-dialog .wb-visit-date-summary .wb-visit-date-field{gap:14px;font-size:12px;color:#5f6f85}
+.wb-item-details-dialog .wb-visit-date-summary .wb-visit-date-field label{font-size:13px;color:#26364b}
+.wb-item-details-dialog .wb-visit-date-summary .wb-visit-date-field input{width:170px;height:34px;min-height:34px;background:#fff;border-color:#e6ebf2;border-radius:4px}
