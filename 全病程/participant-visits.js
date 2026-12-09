@@ -21,7 +21,7 @@
     const participant = person || participants.find(p => p.study === visit.projectId && p.id === visit.participantId);
     return { appointmentHistory: [], actualHistory: [], ...store.apply(visit), person: participant,
       hospital: visit.hospital || participant?.hospital || '未分配', department: visit.department || participant?.department || '未分配', group: visit.group || participant?.group || '未分配' };
-  }).filter(visit => visit.person && !visit.removed);
+  }).filter(visit => visit.person && !visit.removed && store.status(visit) !== 'inactive');
   const hospitals = new Set([...participants.map(p => p.hospital), ...visits.map(v => v.hospital || v.person.hospital)].filter(Boolean));
   hospitalFilter.innerHTML = '<option value="">全部中心</option>' + [...hospitals].map(h => `<option>${escape(h)}</option>`).join('');
   const panel = document.getElementById('visit-view');
@@ -349,7 +349,7 @@
     hospitalFilter.value = hospitals.has(p.get('hospital')) ? p.get('hospital') : '';
     updateProtocolFilter(p.get('view') === 'visits' ? visits : participants, p.get('protocol') || '');
     statusFilter.value = p.get('participantStatus') || ''; search.value = p.get('q') || '';
-    progressFilter.value = ['inactive','activated','partial','completed','terminated'].includes(p.get('progress')) ? p.get('progress') : '';
+    progressFilter.value = ['activated','partial','completed','terminated'].includes(p.get('progress')) ? p.get('progress') : '';
     appointmentFilter.value = ['booked', 'unbooked'].includes(p.get('appointment')) ? p.get('appointment') : '';
     windowFilter.value = ['soon', 'upcoming', 'window', 'overdue', 'last-day', 'none'].includes(p.get('window')) ? p.get('window') : '';
     startFilter.value = day(p.get('start')) ? p.get('start') : ''; endFilter.value = day(p.get('end')) ? p.get('end') : '';

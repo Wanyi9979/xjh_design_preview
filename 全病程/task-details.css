@@ -28,3 +28,12 @@
 
 .clinical-execution-result>.clinical-result-meta { margin:0 0 12px; }
 .wb1-execution-body:has(> .wb1-execution-card > .clinical-execution-result) { padding-top:12px; }
+
+.clinical-task-form-link{display:block;margin-top:4px;color:var(--brand-primary);font-size:11px;line-height:17px;font-weight:400}
+.clinical-task-form-link[hidden]{display:none!important}
+.clinical-task-form-link button{border:0;padding:0;background:transparent;color:var(--brand-primary);font:inherit;cursor:pointer;text-align:left}
+.clinical-task-form-link button:hover{text-decoration:underline}
+
+.clinical-task-result-link{padding:0;border:0;background:transparent;color:var(--brand-primary);font:inherit;cursor:pointer;white-space:nowrap}
+.clinical-task-result-link:hover{text-decoration:underline}
+.clinical-task-no-process-reason{display:block;line-height:18px;white-space:normal;overflow-wrap:anywhere}

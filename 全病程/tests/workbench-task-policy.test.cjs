@@ -12,3 +12,16 @@ test('adjustment preserves visit baseline, records reasons, and does not invent 
 test('termination closes only unfinished tasks in the current participant, project and visit',()=>{const {P,data,records}=setup();const v={id:'v1',projectId:'P1',participantId:'S1',name:'C1D1',state:'activated'};const row=['S1','A','C1D1','','','','','','P1'];data.taskSets.draft.push(row);data.executionTasks.push({trial:'P1',participantId:'S1',visit:'C1D1',scope:'today'},{trial:'P1',participantId:'S1',visit:'C1D1',scope:'completed'},{trial:'P1',participantId:'S1',visit:'C1D15',scope:'today'},{trial:'P2',participantId:'S1',visit:'C1D1',scope:'today'});P.terminate(v,'退出本次访视');assert.equal(data.taskSets.draft.length,0);assert.equal(data.taskSets.none.length,1);assert.deepEqual(data.executionTasks.map(t=>t.scope),['none','completed','today','today']);assert.equal(records.get('v1').state,'已终止');});
 
 test('pending issue packages require an active or partially completed visit',()=>{const {P}=setup();const row=['S1','A','C1D1','','','','','','P1'];const visit={projectId:'P1',participantId:'S1',name:'C1D1',state:'completed'};for(const state of ['inactive','completed','terminated']){visit.state=state;assert.equal(P.eligible(row,[visit]),false);}for(const state of ['activated','partial']){visit.state=state;assert.equal(P.eligible(row,[visit]),true);}});
+
+
+test('expired tasks without late entry end, while late-entry and completed tasks retain their scope',()=>{
+ const {P}=setup();
+ const task={plannedAt:'2026-10-28 09:00',window:'2026-10-28 08:00 ～ 2026-10-28 18:00',scope:'today',allowOverdue:false};
+ P.refresh(task);assert.equal(task.scope,'ended');assert.equal(task.status,'已结束');assert.equal(P.due(task),false);assert.equal(P.closed(task),true);
+ assert.throws(()=>P.adjust(task,'2026-10-30','09:00','改期'));
+ task.allowOverdue=true;P.refresh(task);assert.equal(task.scope,'overdue');assert.equal(P.due(task),true);
+ task.allowOverdue=false;task.scope='completed';P.refresh(task);assert.equal(task.scope,'completed');
+ task.scope='none';P.refresh(task);assert.equal(task.scope,'none');
+ task.scope='today';task.window='2026-10-29 08:00 ～ 2026-10-29 12:00';P.refresh(task);assert.equal(task.scope,'today');
+ task.window='2026-10-29 08:00 ～ 2026-10-29 11:59';P.refresh(task);assert.equal(task.scope,'ended');
+});

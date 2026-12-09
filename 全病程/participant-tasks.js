@@ -72,7 +72,13 @@ window.loadParticipantTasks = (project, participantId) => {
     if (!visit || !['draft', 'pending'].includes(task.state)) return;
     task.state = 'none'; task.noProcessReason = visit.terminationReason || '访视已终止'; task.processedAt = visit.terminatedAt || ''; task.terminatedByVisit = true;
   });
-  tasks.forEach(task => { task.protocolVersion ||= window.visitProtocols.bind(project, participantId); });
+  tasks.forEach(task => {
+    task.protocolVersion ||= window.visitProtocols.bind(project, participantId);
+    if(task.kind==='execute' && task.allowOverdue===undefined){
+      const live=!task.local && window.researchDemo?.executionTasks[task.sourceIndex];
+      task.allowOverdue=task.collectionDefinition?.allowOverdue ?? task.config?.overdue ?? (live && live.participantId===participantId ? live.allowOverdue : false);
+    }
+  });
   return tasks;
 };
 // 参与者详情和访视任务抽屉共用操作与会话状态。
@@ -92,10 +98,10 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
   const inScope = task => (!kinds || kinds.includes(task.kind)) && (!visitScope || window.participantTaskBelongsToVisit(task, visitScope));
   const categories = [
     { key: 'draft', label: '待发放访视任务', scopes: [['draft', '待发放'], ['issued', '已发放'], ['none', '无需处理']] },
-    { key: 'execute', label: '待执行访视任务', scopes: [['pending', '全部待执行'], ['today', '今日待执行'], ['overdue', '已逾期'], ['done', '已完成'], ['none', '无需处理']] },
+    { key: 'execute', label: '待处理访视任务', scopes: [['pending', '全部待处理'], ['today', '今日待处理'], ['overdue', '已逾期'], ['done', '已完成'], ['ended', '已结束'], ['none', '无需处理']] },
     { key: 'follow', label: '参与者跟进', scopes: [['pending', '待完成'], ['done', '已完成'], ['none', '无需处理']] }
   ].filter(item => (!kinds || kinds.includes(item.key)) && (!visitScope || item.key !== 'follow' || kinds?.includes('follow')));
-  if (compact) categories.forEach(item => { item.label = {draft:'任务发放',execute:'任务执行',follow:'跟进任务'}[item.key]; item.scopes.unshift(['all','全部状态']); });
+  if (compact) categories.forEach(item => { item.label = {draft:'任务发放',execute:'任务处理',follow:'跟进任务'}[item.key]; item.scopes.unshift(['all','全部状态']); });
   const previous = read(viewKey);
   let category = categories.some(item => item.key === previous?.category) ? previous.category : categories[0].key;
   let scope = categories.find(item => item.key === category).scopes.some(([key]) => key === previous?.scope) ? previous.scope : categories.find(item => item.key === category).scopes[0][0];
@@ -110,20 +116,21 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
     else url.searchParams.delete('visitId');
     history.replaceState(null, '', url);
   }
-  const isOverdue = task => task.kind === 'execute' && task.state === 'pending' && (task.overdue || Boolean(task.date && task.date < today));
-  const matches = (task, key) => key === 'all' ? true : key === 'today' ? task.state === 'pending' && !isOverdue(task) && task.date === today : key === 'overdue' ? isOverdue(task) : task.state === key;
-  const stateLabel = task => task.state === 'none' ? '无需处理' : task.state === 'done' ? '已完成' : task.kind === 'draft' ? task.state === 'issued' ? issuedState(task) : '待发放' : task.kind === 'follow' ? '待完成' : isOverdue(task) ? '已逾期' : task.date > today ? '未开始' : '待执行';
-  const actionable = task => task.kind === 'draft' ? task.state === 'draft' : task.state === 'pending';
+  const isEnded = task => task.kind === 'execute' && task.state === 'pending' && Boolean(window.workbenchTaskPolicy?.ended({...task, scope:'pending', plannedAt:task.plannedAt||task.date, allowOverdue:task.allowOverdue ?? task.collectionDefinition?.allowOverdue ?? task.config?.overdue}));
+  const isOverdue = task => task.kind === 'execute' && task.state === 'pending' && !isEnded(task) && (task.overdue || Boolean(task.date && task.date < today));
+  const matches = (task, key) => key === 'all' ? true : key === 'ended' ? isEnded(task) : isEnded(task) ? false : key === 'today' ? task.state === 'pending' && !isOverdue(task) && task.date === today : key === 'overdue' ? isOverdue(task) : task.state === key;
+  const stateLabel = task => isEnded(task) ? '已结束' : task.state === 'none' ? '无需处理' : task.state === 'done' ? '已完成' : task.kind === 'draft' ? task.state === 'issued' ? issuedState(task) : '待发放' : task.kind === 'follow' ? '待完成' : isOverdue(task) ? '已逾期' : task.date > today ? '未开始' : '待处理';
+  const actionable = task => !isEnded(task) && (task.kind === 'draft' ? task.state === 'draft' : task.state === 'pending');
   function issuedState(task){
     const children=packageChildren(task);
     if(children.length&&children.every(child=>child.state==='done'))return '已完成';
     if(children.some(child=>child.state==='done'))return '部分完成';
     if(children.length&&children.every(child=>child.state==='none'))return '无需处理';
-    return '未执行';
+    return '未处理';
   }
   const stateMarkup = task => {
     const label=stateLabel(task);
-    const tone=label==='已完成'?'is-completed':label==='无需处理'?'is-none':isOverdue(task)?'is-overdue':task.state==='pending'&&task.date>today?'is-future':'';
+    const tone=label==='已完成'?'is-completed':['无需处理','已结束'].includes(label)?'is-none':isOverdue(task)?'is-overdue':task.state==='pending'&&task.date>today?'is-future':'';
     return `<span class="participant-task-state wb1-execution-status ${tone}">${label}</span>`;
   };
   const remember = () => write(viewKey, { category, scope });
@@ -189,7 +196,7 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
   function taskActionEntries(task) {
     let entries;
     if(task.kind==='draft')entries=task.state==='draft'?[['issue','发放'],['ignore','无需处理'],['contact','联系参与者']]:[['view','查看任务'],...(task.state==='issued'&&!packageChildren(task).some(child=>child.state==='done')&&(!packageChildren(task).length||packageChildren(task).some(child=>child.state==='pending'))?[['adjust','调整日期']]:[]),['contact','联系参与者']];
-    else if(task.kind==='execute')entries=task.state==='done'?[['view','查看任务'],['result','查看执行结果'],['contact','联系参与者']]:task.state==='none'?[['view','查看任务'],['contact','联系参与者']]:[...(task.canCaseExecute!==false?[['execute','去处理']]:[]),['ignore','无需处理'],['adjust','调整日期'],['contact','联系参与者']];
+    else if(task.kind==='execute')entries=task.state==='done'?[['view','查看任务'],['result','查看执行结果'],['contact','联系参与者']]:(task.state==='none'||isEnded(task))?[['view','查看任务'],['contact','联系参与者']]:[...(task.canCaseExecute!==false?[['execute','去处理']]:[]),['ignore','无需处理'],['adjust','调整日期'],['contact','联系参与者']];
     else entries=task.state==='pending'?[['complete','标记已完成'],['ignore','无需处理'],['contact','联系参与者']]:[['follow-record','操作记录']];
     return entries;
   }
@@ -313,35 +320,62 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
     const indices=new Set(children.map(child=>window.researchDemo.executionTasks.indexOf(child)));
     return tasks.filter(item=>item.kind==='execute'&&indices.has(item.sourceIndex));
   };
+  function plannedRows(task) {
+    const existing=packageChildren(task);
+    if(drawerMode!=='issue'&&existing.length)return existing;
+    if(task.creation){
+      const definition={...task.collectionDefinition,anchorDate:schedule.date};
+      return window.clinicalNewVisitTasks.executions({...task,collectionDefinition:definition}).map(row=>({...row,state:task.state==='none'?'none':'draft',status:task.state==='none'?'无需处理':'待发放'}));
+    }
+    const names=task.children?.length?task.children:[task.name];
+    return schedule.times.flatMap((time,index)=>names.map(name=>({name,sequence:'第'+(index+1)+'次',date:schedule.date,plannedAt:schedule.date+(time?' '+time:''),window:scheduleWindow(schedule,time),state:task.state==='none'?'none':'draft',status:task.state==='none'?'无需处理':task.state==='issued'?'未处理':'待发放'})));
+  }
+  function packageMarkup(task) {
+    const config=task.config||{},rule=task.collectionDefinition;
+    const windowRule=rule?`提前${rule.windowBefore}${{days:'天',hours:'小时',minutes:'分钟'}[rule.windowUnit]}/延后${rule.windowAfter}${{days:'天',hours:'小时',minutes:'分钟'}[rule.windowUnit]}`:`提前${schedule.before}天/延后${schedule.after}天`;
+    return window.clinicalTaskDetailsMarkup({...task,windowRule,config:{...config,times:schedule.times.map(time=>time||'当天任意时间')}},{executions:plannedRows(task),unified:true,editableBaseline:drawerMode==='issue',baselineDate:schedule.date,packageNone:task.state==='none',packageReason:task.noProcessReason||task.note||''});
+  }
   function renderPreview() {
-    const readOnly = drawerMode !== 'issue';
-    const names = activeTask.children?.length ? activeTask.children : [activeTask.name];
-    const status = activeTask.state === 'none' ? '未生成' : activeTask.state === 'issued' || activeTask.kind === 'execute' ? '已生成' : '待发放';
-    drawer.querySelector('[data-issue-preview]').innerHTML = schedule.times.flatMap((time, timeIndex) => names.map((name, childIndex) => `<tr><td>${esc(name)}<small>第${timeIndex + 1}次</small></td><td>${esc(schedule.date || '—')}</td><td>${childIndex === 0 ? `<input name="time-${timeIndex}" type="time" required value="${esc(time)}" data-issue-time="${timeIndex}" aria-label="第${timeIndex + 1}次采集时间"${readOnly ? ' disabled' : ''}>` : esc(time)}</td><td>${esc(scheduleWindow(schedule, time))}</td><td>${status}</td></tr>`)).join('');
-    drawer.querySelector('[data-issue-count]').textContent = `${status === '已生成' ? '共生成' : '预计生成'} ${names.length * schedule.times.length} 个执行任务${status === '未生成' ? '（无需处理，未发放）' : ''}`;
+    const holder=document.createElement('div');holder.innerHTML=packageMarkup(activeTask);
+    drawer.querySelector('[data-clinical-plan-rows]').innerHTML=holder.querySelector('[data-clinical-plan-rows]').innerHTML;
+    drawer.querySelector('[data-clinical-plan-count]').textContent=holder.querySelector('[data-clinical-plan-count]').textContent;
+  }
+  let packageAdjustment=null;
+  function applyAdjustedPlan(target,plan,reason) {
+    const before={plannedAt:target.plannedAt||target.date,window:target.window};
+    const source=window.researchDemo?.executionTasks.find(row=>row.participantId===participantId&&window.workbenchTaskPolicy.project(row)===project&&(row.canonicalKey===target.key||row.task===target.name&&row.plannedAt===before.plannedAt));
+    target.plannedAt=plan.plannedAt;target.date=plan.plannedAt.slice(0,10);target.window=plan.window;target.overdue=false;
+    (target.history||=[]).push({action:'调整日期',from:before.plannedAt,to:plan.plannedAt,reason,at:stamp()});
+    (target.adjustmentHistory||=[]).push({before,after:plan,reason,at:stamp(),operator:'当前个案'});
+    if(source)Object.assign(source,plan,{adjustmentHistory:target.adjustmentHistory});
+  }
+  function renderPackageAdjustment() {
+    const input=drawer.querySelector('[name=packageBaselineDate]'),value=input.value;
+    const days=value?window.workbenchTaskPolicy.dayDifference(packageAdjustment.date,value):0;
+    const cell=plan=>`<td><strong>${esc(plan.plannedAt)}</strong><small>执行窗口 ${esc(plan.window)}</small></td>`;
+    drawer.querySelector('[data-package-adjustment-rows]').innerHTML=packageAdjustment.rows.map((row,i)=>`<tr><th scope="row">${esc(row.sequence||'第'+(i+1)+'次')}</th>${cell(row)}${value?cell(window.workbenchTaskPolicy.shiftExecutionPlan(row,days)):'<td>—</td>'}</tr>`).join('');
+  }
+  function openExecutionAdjustment(task,trigger) {
+    const rules=scheduleFor(task);
+    const adapter={...task,projectId:project,participant:participantName,participantId,task:task.name,scope:task.state==='done'?'completed':task.state==='none'?'none':'today',plannedAt:task.plannedAt||task.date,windowRule:task.windowRule||`提前${rules.before}天/延后${rules.after}天`};
+    trigger.focus({preventScroll:true});
+    window.workbenchTaskDialogs.adjust(adapter,undefined,([updated],reason)=>{applyAdjustedPlan(task,{plannedAt:updated.plannedAt,window:updated.window},reason);persist('任务日期已调整。');});
   }
   function open(task, trigger, mode = task?.kind === 'follow' || !task ? 'follow' : 'view', backTask = null) {
     closeMenu(); activeTask = task; opener = trigger; drawerMode = mode; returnTask = backTask;
     const canHandle = task && actionable(task);
     let title = '查看任务', content = '', extra = '', submit = '';
-    if (task?.creation && (mode === 'issue' || mode === 'package' || mode === 'view' && task.kind === 'draft')) {
-      const planned=window.clinicalNewVisitTasks.executions(task),definition=task.collectionDefinition;
+    if (mode==='issue'||mode==='package'||mode==='view'&&task.kind==='draft') {
+      schedule=scheduleFor(task);
+      if(task.creation){schedule.date=task.collectionDefinition.anchorDate||task.scheduleVisit.actualDate||task.scheduleVisit.plannedDate;schedule.times=task.collectionDefinition.collectionTimes.map(t=>t.type==='fixed'?t.time:'');}
       title=mode==='issue'?'发放任务':'查看任务';
-      content=`<section class="participant-task-card"><h3>任务信息</h3><div class="participant-task-field-grid"><div class="participant-task-field"><span>任务名称</span><div>${window.clinicalTaskNameMarkup(task)}</div></div>${field('访视',task.visit)}${field('采集方式',window.clinicalTaskMethodLabel(task))}${field('填写方式',task.fillMode)}${field('采集周期',task.config.cycle)}${field('时间基准',task.config.baseline)}${field('允许逾期',definition.allowOverdue?'开启':'关闭')}${field('自动预填CRF',definition.autoMapCrf?'开启':'关闭')}</div>${field('任务说明',definition.description)}</section><section class="participant-task-card"><h3>执行计划 · ${planned.length} 项</h3><div class="participant-task-preview-wrap"><table class="participant-task-plan"><thead><tr><th>执行节点</th><th>计划时间</th><th>执行窗口</th></tr></thead><tbody>${planned.map(row=>`<tr><td>${esc(row.relativeDay)} · ${esc(row.sequence)}</td><td>${esc(row.plannedAt)}${row.plannedAt.length===10?'（当天任意时间）':''}</td><td>${esc(row.window)}</td></tr>`).join('')}</tbody></table></div></section>`;
-      if(mode==='issue')submit='确认发放';
-    } else if (mode === 'issue' || mode === 'package' || (mode === 'view' && task.kind === 'draft')) {
-      const readOnly = mode !== 'issue';
-      schedule = scheduleFor(task);
-      title = readOnly ? '查看任务' : '发放任务';
-      const config = task.config || {};
-      content = `<section class="participant-task-card"><h3>任务信息</h3><div class="participant-task-field-grid"><div class="participant-task-field"><span>任务名称</span><div>${window.clinicalTaskNameMarkup(task)}</div></div>${field('访视', task.visit)}${field('采集方式',window.clinicalTaskMethodLabel(task))}${field('表单', task.formName)}${field('填写方式', task.fillMode)}${field('当前状态', stateLabel(task))}</div>${field('任务说明', config.description || `${task.name}相关采集任务。`)}</section>
-        <section class="participant-task-card"><h3>采集配置</h3><div class="participant-task-field-grid">${field('采集周期', config.cycle || '—')}${field('基准日期', config.baseline || '访视日期')}${field('采集时间', schedule.times.join('、'))}${field('时间窗口', `提前${schedule.before}天/延后${schedule.after}天`)}${field('允许逾期', config.overdue ? '开启' : '关闭')}${field('自动映射CRF', config.autoMap ? '开启' : '关闭')}</div></section>
-        <section class="participant-task-card"><h3>执行计划</h3><label>访视日期（基准日期）<input name="baselineDate" type="date" required value="${esc(schedule.date)}"${readOnly ? ' disabled' : ''}></label><p class="participant-task-help">${readOnly ? task.state === 'none' ? '任务无需处理，以下计划尚未发放。' : '以下为已保存的基准日期及执行计划。' : '修改日期或采集时间后，将重新计算下方执行任务。'}</p><p data-issue-count></p><div class="participant-task-preview-wrap"><table class="participant-task-plan"><thead><tr><th>任务 / 执行节点</th><th>计划日期</th><th>采集时间</th><th>执行窗口</th><th>状态</th></tr></thead><tbody data-issue-preview></tbody></table></div></section>`;
-      if (!readOnly) { extra = '<button type="button" data-drawer-save>保存暂不发放</button>'; submit = '确认发放'; }
+      content=packageMarkup(task);
+      if(mode==='issue'){extra='<button type="button" data-drawer-save>保存暂不发放</button>';submit='确认发放';}
     } else if(mode==='adjust'){
-      title='调整日期';
-      const targets=task.kind==='draft'&&packageChildren(task).length?packageChildren(task).filter(child=>child.state==='pending'):[task];
-      content=`${window.workbenchTaskDialogs.projectMarkup({projectId:project})}${targets.map((target,index)=>`<div class="participant-task-field-grid">${field('任务名称',target.name)}<label>计划日期 *<input type="date" name="adjustDate${index}" required value="${esc(target.date)}"></label>${/\d{2}:\d{2}/.test(target.plannedAt||'')?`<label>采集时间 *<input type="time" name="adjustTime${index}" required value="${esc(target.plannedAt.slice(11,16))}"></label>`:''}</div>`).join('')}<label>调整原因 *<textarea name="reason" maxlength="200" required placeholder="请输入原因，最多200字"></textarea></label>`;submit='确认';
+      title='调整日期';schedule=scheduleFor(task);
+      const children=packageChildren(task).filter(child=>child.state==='pending');
+      packageAdjustment={date:schedule.date,rows:children.length?children:plannedRows(task)};
+      content=`<section class="wb1-issue-card"><div class="wb1-date-anchor"><div><label for="participant-package-adjust-date">基准日期（访视日期）</label><span>以选择的日期为基准，自动计算任务执行时间</span></div><input id="participant-package-adjust-date" name="packageBaselineDate" type="date" required value="${esc(schedule.date)}"></div><div class="wb1-issue-adjustment"><label for="participant-package-adjust-reason">调整原因</label><textarea id="participant-package-adjust-reason" name="reason" required maxlength="200" rows="3" placeholder="请输入调整原因"></textarea></div></section><section class="wb1-issue-card"><div class="wb1-issue-section-head"><h3>调整预览</h3><em>共 ${packageAdjustment.rows.length} 个未执行任务</em></div><div class="wb1-issue-preview-wrap"><table class="wb1-adjustment-preview"><thead><tr><th scope="col">执行任务</th><th scope="col">调整前</th><th scope="col">调整后</th></tr></thead><tbody data-package-adjustment-rows></tbody></table></div></section>`;submit='确认调整';
     } else if (mode === 'ignore' || mode === 'record') {
       const readOnly = mode === 'record';
       title = readOnly ? '无需处理记录' : '无需处理';
@@ -357,23 +391,25 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
       content = task.kind==='draft'?window.clinicalTaskResultsMarkup(packageChildren(task),task.noProcessReason):window.clinicalExecutionResultMarkup(task);
       extra = '<button type="button" data-drawer-view>返回任务详情</button>';
     } else if (mode === 'view') {
-      content = window.clinicalTaskDetailsMarkup(task,{executions:task.parentKey?packageChildren(tasks.find(parent=>parent.key===task.parentKey)||task):[task]});
-      extra = '<button type="button" data-drawer-result>查看执行结果</button>';
+      content = window.clinicalTaskDetailsMarkup(task,{executions:[task],unified:true});
     } else {
       title = !task ? '新增跟进任务' : canHandle ? '标记已完成' : '操作记录';
       content = !task ? `<label>跟进内容<textarea name="content" required maxlength="1000" placeholder="请输入需要跟进的事项"></textarea></label><label>计划跟进日期<input name="date" type="date" required value="${today}"></label><label>关联访视<select name="visit"><option value="">不关联访视</option>${[...new Set(tasks.map(item => item.visit).filter(Boolean))].map(value => `<option>${esc(value)}</option>`).join('')}</select></label>` : `${window.workbenchTaskDialogs.projectMarkup({projectId:project})}${field('跟进内容', task.name)}${field('关联访视', task.visit)}${field('计划跟进时间', task.date)}${field('当前状态', stateLabel(task))}${canHandle ? `<label>跟进记录<textarea name="note" required maxlength="2000" placeholder="请输入跟进情况和处理结果">${esc(task.note)}</textarea></label>` : field('处理记录', task.noProcessReason || task.note)}${task.processedAt ? field('处理时间', task.processedAt) : ''}`;
       if (canHandle) extra = '<button type="button" data-drawer-ignore>无需处理</button>';
       if (canHandle || !task) submit = task ? '确认' : '保存跟进任务';
     }
-    if(task?.kind==='draft'&&['view','package'].includes(mode))extra += '<button type="button" data-drawer-result>查看执行结果</button>';
+
     if (returnTask) extra += '<button type="button" data-drawer-back>返回执行任务</button>';
-    const issueLayout = ['issue', 'package'].includes(mode) || mode === 'view' && task.kind === 'draft';
-    const centeredLayout = ['ignore', 'record', 'follow', 'adjust'].includes(mode);
+    const issueLayout = mode==='adjust'&&task.kind==='draft'||['issue', 'package'].includes(mode) || mode === 'view' && task.kind === 'draft';
+    const centeredLayout = ['ignore', 'record', 'follow'].includes(mode);
+    drawer.classList.toggle('is-unified-details',issueLayout||mode==='view'&&task?.kind==='execute');
+    drawer.classList.toggle('is-package-adjustment',mode==='adjust');
     drawer.dataset.layout = centeredLayout ? 'centered' : issueLayout ? 'issue' : 'execution';
     drawer.classList.toggle('is-wide', issueLayout);
     drawer.classList.toggle('wb1-reason-modal', centeredLayout);
-    drawer.innerHTML = `<form><header class="${centeredLayout ? 'wb1-reason-head' : issueLayout ? 'wb1-issue-head' : 'wb1-execution-head'}"><div><h2 id="participant-task-drawer-title">${esc(title)}</h2><p>${esc(participantName)}（${esc(participantId)}）</p></div><button type="button" data-drawer-close aria-label="关闭任务抽屉">×</button></header><div class="participant-task-drawer-body ${centeredLayout ? 'wb1-reason-body' : issueLayout ? 'wb1-issue-body' : 'wb1-execution-body'}">${content}<p class="participant-task-validation" role="alert" hidden></p></div><footer class="${centeredLayout ? 'wb1-reason-foot' : issueLayout ? 'wb1-issue-foot' : 'wb1-execution-foot'}"><button type="button" data-drawer-close>${submit ? '取消' : '关闭'}</button>${extra}${submit ? `<button class="primary" type="submit">${submit}</button>` : ''}</footer></form>`;
-    if (drawer.querySelector('[data-issue-preview]')) renderPreview();
+    drawer.innerHTML = `<form><header class="${centeredLayout ? 'wb1-reason-head' : issueLayout ? 'wb1-issue-head' : 'wb1-execution-head'}"><div><h2 id="participant-task-drawer-title">${esc(title)}</h2><p>${esc(participantName)}（${esc(participantId)}）${mode==='adjust'?` <em class="participant-adjust-status">${esc(document.getElementById('person-status')?.textContent||'')}</em>`:''}</p>${mode==='adjust'?`<p class="wb1-adjustment-task">${esc(task.name)} · ${esc(task.visit)}</p>`:''}</div><button type="button" data-drawer-close aria-label="关闭任务抽屉">×</button></header><div class="participant-task-drawer-body ${centeredLayout ? 'wb1-reason-body' : issueLayout ? 'wb1-issue-body' : 'wb1-execution-body'}">${content}<p class="participant-task-validation" role="alert" hidden></p></div><footer class="${centeredLayout ? 'wb1-reason-foot' : issueLayout ? 'wb1-issue-foot' : 'wb1-execution-foot'}"><button type="button" data-drawer-close>${submit ? '取消' : '关闭'}</button>${extra}${submit ? `<button class="primary" type="submit">${submit}</button>` : ''}</footer></form>`;
+
+    if(mode==='adjust')renderPackageAdjustment();
     if (!drawer.open) window.showQuietDialog(drawer);
     drawer.querySelector('.participant-task-drawer-body').scrollTop = 0;
     window.focusDialogFrame(drawer);
@@ -382,6 +418,7 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
     const form = drawer.querySelector('form');
     if (!form.reportValidity()) return false;
     if (visitScope) activeTask.visitId = visitScope.id;
+    if(activeTask.creation){activeTask.collectionDefinition.anchorDate=schedule.date;activeTask.config={...activeTask.config,date:schedule.date};const first=window.clinicalNewVisitTasks.executions(activeTask)[0];if(first){activeTask.date=first.date;activeTask.window=first.window;}return true;}
     activeTask.config = { ...activeTask.config, ...schedule, times: [...schedule.times] };
     activeTask.date = schedule.date;
     activeTask.window = scheduleWindow(schedule);
@@ -399,21 +436,12 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
   drawer.addEventListener('input', event => {
     if (event.target.name === 'reason') {
       event.target.setCustomValidity('');
-      drawer.querySelector('[data-reason-count]').textContent = event.target.value.length;
+      const counter=drawer.querySelector('[data-reason-count]');if(counter)counter.textContent = event.target.value.length;
     }
+    if(drawerMode==='adjust'&&event.target.name==='packageBaselineDate'){renderPackageAdjustment();return;}
     if (drawerMode !== 'issue') return;
     if (event.target.name === 'baselineDate') { schedule.date = event.target.value; renderPreview(); }
-    if (event.target.hasAttribute('data-issue-time')) {
-      const index = Number(event.target.dataset.issueTime);
-      schedule.times[index] = event.target.value;
-      // 保持时间输入的焦点，同时更新同一时段的所有子任务及窗口。
-      drawer.querySelectorAll('[data-issue-preview] tr').forEach((row, rowIndex) => {
-        if (Math.floor(rowIndex / (activeTask.children.length || 1)) === index) {
-          if (!row.cells[2].querySelector('input')) row.cells[2].textContent = schedule.times[index];
-          row.cells[3].textContent = scheduleWindow(schedule, schedule.times[index]);
-        }
-      });
-    }
+
   });
   drawer.addEventListener('submit', async event => {
     event.preventDefault();
@@ -425,22 +453,27 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
       tasks.push({ key: `local-follow-${Date.now()}`, local: true, kind: 'follow', name: String(data.get('content')).trim(), date: data.get('date'), visit: data.get('visit'), state: 'pending', children: [], note: '', window: '—' });
       select('follow', 'pending'); persist('跟进任务已添加。'); close(); return;
     }
-    if (!activeTask || !actionable(activeTask)) return;
+    if (!activeTask || !(actionable(activeTask)||drawerMode==='adjust'&&activeTask.kind==='draft'&&activeTask.state==='issued')) return;
     if(drawerMode==='adjust'){
-      const reason=String(data.get('reason')||'').trim();if(!reason)return;
-      const targets=activeTask.kind==='draft'&&packageChildren(activeTask).length?packageChildren(activeTask).filter(child=>child.state==='pending'):[activeTask];
-      targets.forEach((target,index)=>{
-        const before=target.plannedAt||target.date,newDate=String(data.get('adjustDate'+index)),time=String(data.get('adjustTime'+index)||''),after=newDate+(time?' '+time:'');
-        const delta=Date.parse(newDate+'T'+(time||'00:00'))-Date.parse(target.date+'T'+(String(before).match(/\d{2}:\d{2}/)?.[0]||'00:00'));
-        target.window=target.window.replace(/\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?/g,value=>{const shifted=new Date(Date.parse(value.replace(' ','T')+(value.length===10?'T00:00':''))+delta);const formatted=shifted.toLocaleString('sv-SE');return value.length===10?formatted.slice(0,10):formatted.slice(0,16);});
-        target.date=newDate;target.plannedAt=after;target.overdue=false;(target.history||=[]).push({action:'调整日期',from:before,to:after,reason,at:stamp()});
-      });persist('任务日期已调整。');
+      const reason=String(data.get('reason')||'').trim(),newDate=String(data.get('packageBaselineDate')||'');
+      const days=window.workbenchTaskPolicy.dayDifference(packageAdjustment.date,newDate);
+      if(!reason||!newDate||!Number.isFinite(days)||!days){const alert=drawer.querySelector('.participant-task-validation');alert.hidden=false;alert.textContent=!reason?'请填写调整原因':'请选择新的日期';return;}
+      if(packageChildren(activeTask).some(child=>child.state==='done'))return;
+      const actual=packageChildren(activeTask).filter(child=>child.state==='pending');
+      if(actual.length)actual.forEach(target=>applyAdjustedPlan(target,window.workbenchTaskPolicy.shiftExecutionPlan(target,days),reason));
+      else packageAdjustment.rows.forEach((row,i)=>{const plan=window.workbenchTaskPolicy.shiftExecutionPlan(row,days);tasks.push({...activeTask,...row,...plan,key:activeTask.key+':adjusted:'+i,local:true,kind:'execute',state:'pending',parentKey:activeTask.key,children:[],date:plan.plannedAt.slice(0,10)});});
+      activeTask.config={...activeTask.config,date:newDate};activeTask.date=newDate;
+      if(activeTask.creation)activeTask.collectionDefinition.anchorDate=newDate;
+      const source=window.researchDemo?.taskSets.sent.find(row=>row[0]===participantId&&window.researchProjectId(row[8])===project&&row[1]===activeTask.name&&row[2]===activeTask.visit);
+      if(source)(window.researchDemo.scheduleDrafts||={})[window.workbenchTaskPolicy.packageKey(source)]={date:newDate,times:[...schedule.times]};
+      (activeTask.history||=[]).push({action:'调整日期',from:packageAdjustment.date,to:newDate,reason,at:stamp()});persist('任务日期已调整。');
     } else if (drawerMode === 'ignore') {
       const reason = String(data.get('reason') || '').trim();
       if (!reason) { const input = form.elements.reason; input.setCustomValidity('请填写无需处理原因'); input.reportValidity(); return; }
       activeTask.state = 'none'; activeTask.noProcessReason = reason; activeTask.processedAt = stamp();
       persist('任务已标记为无需处理。');
     } else if (drawerMode === 'issue' && activeTask.kind === 'draft' && activeTask.creation) {
+      if(!saveSchedule())return;
       activeTask.packageId ||= `PKG-${participantId}-${activeTask.key}`;
       tasks.push(...window.clinicalNewVisitTasks.executions(activeTask));activeTask.state='issued';activeTask.processedAt=stamp();
       persist(`已发放，生成 ${packageChildren(activeTask).length} 条子执行任务。`,true);
@@ -512,7 +545,7 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
       const related=visits.find(v=>window.participantTaskBelongsToVisit(task,v));
       window.workbenchTaskDialogs.addFollowup({...related,id:related?.id||'',name:related?.name||task.visit||task.name,projectId:project,participantId,participant:participantName,trial:directory.projectCatalog[project]});
     }
-    else if(action==='adjust')open(task,trigger,'adjust');
+    else if(action==='adjust'){if(task.kind==='execute')openExecutionAdjustment(task,trigger);else open(task,trigger,'adjust');}
     else if(action==='complete')open(task,trigger,'follow');
     else if(action==='follow-record')open(task,trigger,'follow');
     else if (action === 'contact') notify(`正在联系${participantName}`);
@@ -555,5 +588,5 @@ window.createParticipantTasks = ({ container, participantId, participantName, pa
   const directory = !visitScope && params.get('visitId') ? window.clinicalParticipantDirectory?.create() : null;
   const initialVisit = directory && window.clinicalVisitStore.directoryVisits(directory).find(record => record.projectId === project && record.participantId === participantId && record.id === params.get('visitId'));
   if (initialVisit) filterVisit(initialVisit); else render();
-  return { select, filterVisit, getTasks: () => tasks.filter(inScope), destroy: () => { lifetime.abort(); drawer.close(); drawer.remove(); menu.remove(); }, count: key => tasks.filter(task => inScope(task) && task.kind === 'execute' && (key === 'overdue' ? isOverdue(task) : task.state === 'pending')).length };
+  return { select, filterVisit, getTasks: () => tasks.filter(inScope), destroy: () => { lifetime.abort(); drawer.close(); drawer.remove(); menu.remove(); }, count: key => tasks.filter(task => inScope(task) && task.kind === 'execute' && (key === 'overdue' ? isOverdue(task) : task.state === 'pending'&&!isEnded(task))).length };
 };

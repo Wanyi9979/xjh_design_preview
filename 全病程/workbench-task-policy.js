@@ -22,14 +22,15 @@
     if (parts.length===2) {const start=parse(parts[0],false);return [start,parse(parts[1],true,start.slice(0,10))];}
     const r=rule(task.windowRule);return [shift(date,-r.before)+' 00:00',shift(date,r.after)+' 23:59'];
   }
-  const closed = task => ['completed','none'].includes(task.scope);
+  const ended = task => !['completed','none'].includes(task.scope) && Boolean(task.plannedAt) && !task.allowOverdue && now() > range(task)[1];
+  const closed = task => ['completed','none'].includes(task.scope) || ended(task);
   function refresh(task) {
-    if (closed(task)) return task;
-    const end=range(task)[1]; task.scope=now()>end?'overdue':task.plannedAt.slice(0,10)<=today?'today':'upcoming';
-    task.status={overdue:'已逾期',today:'待执行',upcoming:'未开始'}[task.scope]; return task;
+    if (['completed','none'].includes(task.scope)) return task;
+    const end=range(task)[1]; task.scope=ended(task)?'ended':now()>end?'overdue':task.plannedAt.slice(0,10)<=today?'today':'upcoming';
+    task.status={ended:'已结束',overdue:'已逾期',today:'待执行',upcoming:'未开始'}[task.scope]; return task;
   }
   function executionBlock(task) {
-    if(closed(task))return '该任务已关闭，无法重复执行';
+    if(['completed','none'].includes(task.scope))return '该任务已关闭，无法重复执行';
     if(!task.canCaseExecute||/仅患者|仅参与者/.test(task.fillMode||''))return '该任务仅允许参与者执行，个案不可代填或上传';
     const [start,end]=range(task);
     if(now()<start)return '尚未进入执行窗口，暂不可执行';
@@ -96,5 +97,5 @@
   }
   function syncProcessing(task) { if(task.scope==='none')return;task.scope=crfs(task).every(c=>c.state==='已完成')?'completed':'pending'; }
   data.executionTasks.forEach(task=>{if(task.allowOverdue===undefined)task.allowOverdue=['S006','S008'].includes(task.participantId);refresh(task);});
-  window.workbenchTaskPolicy={today,now,project,personKey,packageKey,meta,shift,rule,range,closed,due,count,normalize,visits,matchesVisit,issuedExecutions,issuedExecuted,canAdjustIssued,dayDifference,shiftExecutionPlan,eligible,schedule,adjust,executionBlock,refresh,terminate,crfs,syncProcessing};
+  window.workbenchTaskPolicy={today,now,project,personKey,packageKey,meta,shift,rule,range,ended,closed,due,count,normalize,visits,matchesVisit,issuedExecutions,issuedExecuted,canAdjustIssued,dayDifference,shiftExecutionPlan,eligible,schedule,adjust,executionBlock,refresh,terminate,crfs,syncProcessing};
 })();

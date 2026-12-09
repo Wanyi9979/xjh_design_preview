@@ -65,7 +65,7 @@
     records[key(visit)] = {
       protocolVersion:window.visitProtocols.stamp(visit).protocolVersion, state:visit.state, visitStatus:visit.visitStatus||'',plannedDate:visit.plannedDate,windowStart:visit.windowStart,windowEnd:visit.windowEnd,
       appointmentWaiver: visit.appointmentWaiver || null, appointmentDate: visit.appointmentDate || '', actualDate: visit.actualDate || '',
-      todayHandledDate:visit.todayHandledDate||'', itemResults:visit.itemResults||{}, partialHandling:visit.partialHandling||null, nextExecutionAt:visit.nextExecutionAt||'', executionState:visit.executionState||'', incompleteItems:visit.incompleteItems||[], completedItems:visit.completedItems||[], executionHistory:visit.executionHistory||[],
+      todayHandledDate:visit.todayHandledDate||'', futurePlanUpdatedDate:visit.futurePlanUpdatedDate||'', itemResults:visit.itemResults||{}, partialHandling:visit.partialHandling||null, nextExecutionAt:visit.nextExecutionAt||'', executionState:visit.executionState||'', incompleteItems:visit.incompleteItems||[], completedItems:visit.completedItems||[], executionHistory:visit.executionHistory||[],
       activationHistory: [...(visit.activationHistory || [])], appointmentHistory: [...(visit.appointmentHistory || [])], actualHistory: [...(visit.actualHistory || [])],
       ...(visit.state === '已终止' ? { id: visit.id, projectId: visit.projectId, participantId: visit.participantId, name: visit.name, plannedDate: visit.plannedDate, sourceTaskIndices: visit.sourceTaskIndices || [], state: visit.state, terminationReason: visit.terminationReason || '', terminatedAt: visit.terminatedAt || '', terminationHistory: [...(visit.terminationHistory || [])] } : {})
     };
@@ -222,8 +222,8 @@
     if(Object.keys(results||{}).some(name=>!names.includes(name)))throw Error('包含未知访视项');
     return Object.fromEntries(names.map(name=>[name,validateItemExecutionPlan(visit,name,results?.[name],today)]));
   }
-  function recordItemExecutionResults(visit,results,today){
-    const plans=validateItemExecutionResults(visit,results,today),prior=itemExecutionResults(visit),at=new Date().toLocaleString('sv-SE'),names=executionItems(visit);
+  function recordItemExecutionResults(visit,results,today,options={}){
+    const plans=validateItemExecutionResults(visit,results,today),prior=itemExecutionResults(visit),at=new Date().toLocaleString('sv-SE'),names=executionItems(visit),priorVisitDate=visit.actualDate||'';
     const completed=names.filter(name=>plans[name].type==='done'),remaining=names.filter(name=>plans[name].type!=='done');
     visit.itemResults=Object.fromEntries(names.map(name=>[name,prior[name]?.type==='done'?plans[name]:{...plans[name],at,operator:'当前个案'}]));
     visit.completedItems=completed;visit.incompleteItems=remaining;
@@ -233,8 +233,10 @@
     visit.nextExecutionAt=executions.map(plan=>plan.nextPlannedAt).sort()[0]||'';
     const pending=remaining.map(name=>plans[name]);
     visit.partialHandling=pending.length&&pending.every(plan=>plan.type===pending[0].type)?{...pending[0],at,operator:'当前个案'}:null;
-    if(nextState==='completed'){visit.actualDate=completed.map(name=>plans[name].actualDate||visit.actualDate||'').filter(Boolean).sort().at(-1)||'';if(visit.actualDate)(visit.actualHistory||=[]).push({action:'记录实际访视日期',to:visit.actualDate,operator:'当前个案',at});}
-    (visit.executionHistory||=[]).push({action:'按访视项处理',completed:[...completed],incomplete:[...remaining],itemResults:JSON.parse(JSON.stringify(visit.itemResults)),at,operator:'当前个案'});
+    if(Object.hasOwn(options,'visitDate'))visit.actualDate=options.visitDate||'';
+    else if(nextState==='completed')visit.actualDate=completed.map(name=>plans[name].actualDate||visit.actualDate||'').filter(Boolean).sort().at(-1)||'';
+    if(visit.actualDate&&visit.actualDate!==priorVisitDate)(visit.actualHistory||=[]).push({action:'记录实际访视日期',to:visit.actualDate,operator:'当前个案',at});
+    (visit.executionHistory||=[]).push({action:'按访视项处理',completed:[...completed],incomplete:[...remaining],itemResults:JSON.parse(JSON.stringify(visit.itemResults)),actualDate:visit.actualDate||'',at,operator:'当前个案'});
     save(visit);return visit;
   }
   function recordExecution(visit, completed, actualDate, note, today) {

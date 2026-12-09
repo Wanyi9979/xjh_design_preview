@@ -30,12 +30,14 @@ html[data-clinical-module=research] .participant-list-toolbar>.filters{flex:1;mi
 .participant-add-steps [aria-current=step],.participant-add-steps .is-complete{color:var(--brand-primary)}
 .participant-add-steps [aria-current=step]>span{background:var(--brand-primary);border-color:var(--brand-primary);color:white}
 .participant-add-steps .is-complete>span{border-color:var(--brand-primary)}
-.participant-selected-patient{padding:16px;background:#F7F8FA;border:1px solid var(--border-default);border-radius:6px}
-.participant-selected-patient h3{margin:0 0 14px}
-.participant-selected-patient dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:0;font-size:13px;line-height:20px}
-.participant-selected-patient dt{color:var(--text-muted);margin-bottom:4px}
-.participant-selected-patient dd{margin:0;overflow-wrap:anywhere;color:var(--text-primary)}
+.participant-add-dialog .participant-selected-patient{padding:16px;background:#F7F8FA;border:1px solid var(--border-default);border-radius:6px}
+.participant-add-dialog .participant-selected-patient dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px;margin:0;font-size:12px;line-height:18px}
+.participant-add-dialog .participant-selected-patient dl>div{display:flex;align-items:center;gap:16px;min-width:0;min-height:24px}
+.participant-add-dialog .participant-selected-patient dt{flex:none;color:rgba(0,5,29,.45);margin:0}
+.participant-add-dialog .participant-selected-patient dl>div:first-child{align-items:flex-start;gap:12px;font-size:12px}
+.participant-add-dialog .participant-selected-patient dl>div:nth-child(n+4) dd{font-size:12px;line-height:20px}
+.participant-add-dialog .participant-selected-patient dd{margin:0;overflow-wrap:anywhere;color:rgba(0,5,9,.89)}
 .participant-add-dialog label small{color:var(--text-muted);font-size:12px;font-weight:400}
-@media(max-width:520px){.participant-add-steps{gap:10px;font-size:12px}.participant-add-steps li{white-space:normal}.participant-selected-patient dl{gap:12px}}
+@media(max-width:520px){.participant-add-steps{gap:10px;font-size:12px}.participant-add-steps li{white-space:normal}.participant-add-dialog .participant-selected-patient dl{grid-template-columns:1fr;gap:8px}}
 
 html[data-clinical-module=research] .participant-action-dialog.participant-add-dialog .participant-action-body select[name]{appearance:none;background-image:url("figma-clinical-assets/caret-down.svg");background-repeat:no-repeat;background-size:12px 12px;background-position:right 12px center;padding-right:36px}

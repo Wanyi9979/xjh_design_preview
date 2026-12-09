@@ -90,13 +90,6 @@
   const issueCancel = document.querySelector('[data-wb1-issue-cancel]');
   const issueSave = document.querySelector('[data-wb1-issue-save]');
   const issueConfirm = document.querySelector('[data-wb1-issue-confirm]');
-  const issueResultsButton=document.createElement('button');issueResultsButton.type='button';issueResultsButton.dataset.issueResults='';issueResultsButton.textContent='查看处理结果';issueResultsButton.hidden=true;issueConfirm.before(issueResultsButton);
-  const issueResults=document.createElement('div');issueResults.className='wb1-issue-body';issueResults.hidden=true;issueBody.after(issueResults);
-  issueResultsButton.addEventListener('click',()=>{
-    const show=issueResults.hidden;
-    if(show){const rows=P.issuedExecutions(activeTask);const reason=window.researchDemo.packageSettings?.[P.packageKey(activeTask)]?.reason||reasonRecords[activeTask[0]]||'';issueResults.innerHTML=window.clinicalTaskResultsMarkup(rows,reason);}
-    issueBody.hidden=show;issueResults.hidden=!show;issueResultsButton.textContent=show?'返回任务':'查看处理结果';
-  });
   const issueToast = document.querySelector('[data-wb1-toast]');
   const reasonMask = document.querySelector('[data-wb1-reason-modal]');
   const reasonTitle = document.querySelector('[data-wb1-reason-title]');
@@ -202,7 +195,7 @@
         : [['view-task', '查看任务'], ...(activeSet === 'sent' && P.canAdjustIssued(task) ? [['adjust', '调整日期']] : []), ['contact', '联系参与者']];
     }
     else if(kind==='appointment') entries=[...(task.appointmentDate?[['execute','访视执行'],['book','调整预约']]:[['book','访视预约']]),['terminate','访视终止'],['contact','联系参与者']];
-    else if (kind === 'execution') entries = task.scope === 'none' ? [['view', '查看任务'], ['contact', '联系参与者']] : task.scope === 'completed' ? [['view', '查看任务'], ['result', '查看处理结果'], ['contact', '联系参与者']] : [...(task.canCaseExecute ? [['execute', '去处理']] : []), ['no-process', '无需处理'], ['adjust', '调整日期'], ['contact', '联系参与者']];
+    else if (kind === 'execution') entries = ['none','ended'].includes(task.scope) ? [['view', '查看任务'], ['contact', '联系参与者']] : task.scope === 'completed' ? [['view', '查看任务'], ['result', '查看处理结果'], ['contact', '联系参与者']] : [...(task.canCaseExecute ? [['execute', '去处理']] : []), ['no-process', '无需处理'], ['adjust', '调整日期'], ['contact', '联系参与者']];
     else if (kind === 'followup') entries = task.scope === 'pending' ? [['complete', '标记已完成'], ['no-process', '无需处理'], ['contact', '联系参与者']] : [['view-record', '操作记录']];
     else entries = [['process', '去录入'], ['no-process', '无需处理'], ['contact', '联系参与者']];
     return [...entries.map(([action, label]) => button(action, label)), ...(['followup','execution','issue'].includes(kind) ? [] : [`<button type="button" data-wb1-add-followup="${kind}" data-task-index="${index}">添加跟进</button>`])];
@@ -415,7 +408,8 @@
       const count = scope => scopedTasks.filter(row => matchesExecutionScope(row, scope)).length;
       tabs[0].textContent = `待处理（${count('all')}）`;
       tabs[3].textContent = `已完成（${count('completed')}）`;
-      tabs[4].textContent = `无需处理（${count('none')}）`;
+      document.querySelector('[data-wb1-tab=execution-none]').textContent = `无需处理（${count('none')}）`;
+      document.querySelector('[data-wb1-tab=ended]').textContent = `已结束（${count('ended')}）`;
       executionRanges.forEach(button => {
         const { executionRange } = button.dataset;
         button.textContent = `${executionRangeLabels[executionRange]}（${count(executionRange)}）`;
@@ -423,7 +417,7 @@
       });
     }
     if(activeMode==='followup') ['pending','completed','none'].forEach((scope,i)=>{tabs[i].textContent=['待完成','已完成','无需处理'][i]+`（${followupTasks.filter(row=>matchesScope(row)&&dateMatches(row)&&row.scope===scope).length}）`;});
-    tabs.forEach((tab,index)=>{if(tab.textContent.startsWith('无需处理'))tab.hidden=!(['issue','followup'].includes(activeMode)&&index===2||activeMode==='execution'&&index===4);});
+    tabs.forEach((tab,index)=>{if(tab.textContent.startsWith('无需处理'))tab.hidden=!(['issue','followup'].includes(activeMode)&&index===2||activeMode==='execution'&&tab.dataset.wb1Tab==='execution-none');});
     closeActionMenu();
     const keyword = participantSearch.value.trim().toLowerCase();
     if(activeMode==='appointment') {
@@ -468,8 +462,7 @@
     if (!rows.length) pageRows(rows);
     tableBody.innerHTML = rows.length ? pageRows(rows).map(row => {
       const sent = activeSet === 'sent';
-      const executed = sent && P.issuedExecuted(row);
-      const executionStatus = sent ? `<td><span class="wb1-execution-status${executed ? ' is-completed' : ''}">${executed ? '已处理' : '未处理'}</span></td>` : '';
+      const executionStatus = sent ? `<td>${issuedStatusMarkup(row)}</td>` : '';
       const date = sent ? scheduleDrafts[P.packageKey(row)]?.date || row[9] : row[9];
       return `<tr>${participantColumns(row[6], row[0], row[8], participantState(row), row.projectId)}<td class="is-strong">${escapeMarkup(row[1])}</td><td>${escapeMarkup(row[8])}</td><td>${taskVisitMarkup(row[2], row[8], row[0], row.protocolVersion, row.visitId)}</td><td>${plannedDateLabel(row, date)}</td>${participantStatusColumn(participantState(row))}${executionStatus}<td><div class="wb1-table-actions">${taskActions('issue', taskSets[activeSet].indexOf(row))}</div></td></tr>`;
     }).join('') : `<tr><td class="wb1-empty" colspan="${tableCols.children.length}">暂无匹配任务</td></tr>`;
@@ -495,6 +488,12 @@
 
   function setTaskColumns(fields) {
     renderTaskColumns(taskTable, fields);
+  }
+
+  function issuedStatusMarkup(row) {
+    if(taskSets.none.includes(row))return '<span class="wb1-execution-status is-none">无需处理</span>';
+    const handled = P.issuedExecuted(row);
+    return `<span class="wb1-execution-status${handled ? ' is-completed' : ''}">${handled ? '已处理' : '未处理'}</span>`;
   }
 
   function renderTaskColumns(table, fields) {
@@ -536,7 +535,7 @@
       setTaskColumns(taskFields('followup'));
     } else if (mode === 'execution') {
       pendingExecutionFilter = executionFilter = initialExecutionRange;
-      tabs.forEach(button => { button.hidden = !['draft', 'completed', 'execution-none'].includes(button.dataset.wb1Tab); });
+      tabs.forEach(button => { button.hidden = !['draft', 'completed', 'ended', 'execution-none'].includes(button.dataset.wb1Tab); });
       setTaskColumns(taskFields('execution'));
     } else {
       activeSet = 'draft';
@@ -554,19 +553,20 @@
   }
 
   function executionStatusClass(task) {
-    return { upcoming: ' is-future', overdue: ' is-overdue', completed: ' is-completed', none: ' is-none' }[task.scope] || '';
+    return { upcoming: ' is-future', overdue: ' is-overdue', completed: ' is-completed', none: ' is-none', ended: ' is-none' }[task.scope] || '';
   }
 
   function executionDetailMarkup(task) {
-    return `<section class="wb1-execution-card"><h3>执行任务信息</h3><dl class="wb1-execution-detail"><div><dt>任务名称</dt><dd><button class="wb1-task-name-link" type="button" data-wb1-template-link>${task.task}</button></dd></div><div><dt>访视</dt><dd>${task.visitFull}</dd></div><div><dt>处理节点</dt><dd>${task.relativeDay}（${task.sequence}）</dd></div><div><dt>计划时间</dt><dd>${task.plannedAt}</dd></div><div class="is-wide"><dt>执行窗口</dt><dd>${task.window}</dd></div><div><dt>当前状态</dt><dd><span class="wb1-execution-status${executionStatusClass(task)}">${task.status==='待执行'?'待处理':task.status}</span></dd></div><div><dt>采集方式</dt><dd>${task.method}${task.formName ? ` · ${task.formName}` : ''}</dd></div><div><dt>填写方式</dt><dd>${task.fillMode}</dd></div><div><dt>任务包进度</dt><dd>${task.progress}</dd></div><div><dt>基准日期</dt><dd>${task.baselineDate}</dd></div><div class="is-wide"><dt>所属任务包</dt><dd>${task.packageId}</dd></div></dl></section>`;
+    return `<section class="wb1-execution-card"><h3>执行任务信息</h3><dl class="wb1-execution-detail"><div><dt>任务名称</dt><dd>${escapeMarkup(task.task)}</dd></div><div><dt>访视</dt><dd>${task.visitFull}</dd></div><div><dt>处理节点</dt><dd>${task.relativeDay}（${task.sequence}）</dd></div><div><dt>计划时间</dt><dd>${task.plannedAt}</dd></div><div class="is-wide"><dt>执行窗口</dt><dd>${task.window}</dd></div><div><dt>当前状态</dt><dd><span class="wb1-execution-status${executionStatusClass(task)}">${task.status==='待执行'?'待处理':task.status}</span></dd></div><div><dt>采集方式</dt><dd>${window.clinicalTaskMethodMarkup(task)}</dd></div><div><dt>填写方式</dt><dd>${task.fillMode}</dd></div><div><dt>任务包进度</dt><dd>${task.progress}</dd></div><div><dt>基准日期</dt><dd>${task.baselineDate}</dd></div><div class="is-wide"><dt>所属任务包</dt><dd>${task.packageId}</dd></div></dl></section>`;
   }
 
   function openExecutionModal(task, mode) {
     currentExecutionTask = task;
     executionModalMode = mode;
+    executionMask.classList.toggle('is-task-details', mode === 'view');
     executionTitle.textContent = mode === 'execute' ? (task.executionType === 'upload' ? '上传文件' : `填写${task.formName || '任务表单'}`) : mode === 'result' ? '查看处理结果' : '查看任务';
     executionSubject.textContent = `${task.participant} ${task.participantId} · ${task.relativeDay}（${task.sequence}）`;
-    executionPackage.hidden = mode !== 'view';
+    executionPackage.hidden = true;
     executionPackage.textContent = '查看处理结果';
     executionSubmit.hidden = mode !== 'execute';
     executionCancel.textContent = mode === 'execute' ? '取消' : '关闭';
@@ -590,7 +590,7 @@
     } else if (mode === 'result') {
       executionBody.innerHTML = `<section class="wb1-execution-card">${window.clinicalExecutionResultMarkup(task)}</section>`;
     } else {
-      executionBody.innerHTML = window.clinicalTaskDetailsMarkup({...task,name:task.task},{configuration:issueConfig(executionTaskToRow(task)),executions:[task]});
+      executionBody.innerHTML = window.clinicalTaskDetailsMarkup({...task,name:task.task},{configuration:issueConfig(executionTaskToRow(task)),executions:[task],unified:true});
     }
     executionMask.hidden = false;
     executionBody.scrollTop = 0;
@@ -621,6 +621,17 @@
     return `${year}-${month}-${day}`;
   }
 
+  function issueExecutionState(task) {
+    if(taskSets.none.includes(activeTask)||task?.scope==='none')return '<span class="wb1-execution-status is-none">无需处理</span>';
+    const handled=Boolean(task&&(task.scope==='completed'||task.completedAt));
+    return `<span class="wb1-execution-status${handled?' is-completed':''}">${handled?'已处理':'未处理'}</span>`;
+  }
+  function issueResultCell(task) {
+    if(!issueReadOnly||taskSets.none.includes(activeTask))return '';
+    const reason=window.researchDemo.packageSettings?.[P.packageKey(activeTask)]?.reason||reasonRecords[activeTask[0]]||'';
+    return `<td>${window.clinicalTaskProcessingResultMarkup(task,{none:taskSets.none.includes(activeTask),reason})}</td>`;
+  }
+
   function renderIssuePreview() {
     if (adjustingIssued) {
       const { anchor, date, executions, times, offsets } = activeSchedule;
@@ -644,12 +655,12 @@
       if (task) {
         const days = activeSchedule.date ? P.dayDifference(activeSchedule.anchor, activeSchedule.date) : 0;
         const plan = P.shiftExecutionPlan(task, days);
-        return `<tr><td>${escapeMarkup(task.sequence || `第${index + 1}次`)}</td><td>${escapeMarkup(plan.plannedAt.slice(0, 10))}</td><td>${escapeMarkup(time || '未指定时间')}</td><td>${escapeMarkup(plan.window)}</td><td><span class="wb1-issue-status">${escapeMarkup(task.status || '已生成')}</span></td></tr>`;
+        return `<tr><td>${escapeMarkup(task.sequence || `第${index + 1}次`)}</td><td>${escapeMarkup(plan.plannedAt.slice(0, 10))}</td><td>${escapeMarkup(time || '未指定时间')}</td><td>${escapeMarkup(plan.window)}</td><td>${issueReadOnly ? issueExecutionState(task) : '<span class="wb1-issue-status">待发放</span>'}</td>${issueResultCell(task)}</tr>`;
       }
       const day = shiftDate(activeSchedule.date, activeSchedule.offsets?.[index] || 0);
       const start = `${shiftDate(day, -windowRange.before)} ${time}`;
       const end = `${shiftDate(day, windowRange.after)} ${time}`;
-      return `<tr><td>第${index + 1}次</td><td>${day || '--'}</td><td>${time ? `<input type="time" value="${time}" data-wb1-issue-time="${index}" aria-label="第${index + 1}次采集时间"${issueReadOnly ? ' disabled' : ''}>` : '未指定时间'}</td><td>${start} ～ ${end}</td><td><span class="wb1-issue-status">${issueReadOnly ? '已生成' : '待发放'}</span></td></tr>`;
+      return `<tr><td>第${index + 1}次</td><td>${day || '--'}</td><td>${escapeMarkup(time || '未指定时间')}</td><td>${start} ～ ${end}</td><td>${issueReadOnly ? issueExecutionState(task) : '<span class="wb1-issue-status">待发放</span>'}</td>${issueResultCell(task)}</tr>`;
     }).join('');
     issueFields.count.textContent = `共生成 ${activeSchedule.times.length} 个执行任务`;
   }
@@ -668,7 +679,13 @@
     issueReadOnly = readOnly;
     adjustingIssued = adjust;
     const config = issueConfig(row);
-    issueResults.hidden=true;issueBody.hidden=false;issueResultsButton.hidden=!readOnly;issueResultsButton.textContent='查看处理结果';
+    issueBody.hidden=false;
+    const packageNone=readOnly&&taskSets.none.includes(row);
+    issuePreview.closest('table').classList.toggle('has-processing-results',readOnly&&!packageNone);
+    document.querySelector('[data-wb1-issue-result-heading]').hidden=!readOnly||packageNone;
+    const packageReason=document.querySelector('[data-wb1-package-reason]');
+    packageReason.hidden=!packageNone;
+    packageReason.querySelector('p').textContent=packageNone?(window.researchDemo.packageSettings?.[P.packageKey(row)]?.reason||reasonRecords[row[0]]||'暂无原因记录。'):'';
     const saved = scheduleDrafts[P.packageKey(row)];
     const issued = taskSets.sent.includes(row) ? P.issuedExecutions(row) : [];
     const executions = adjust ? issued.filter(task => !P.closed(task)) : issued;
@@ -686,6 +703,7 @@
     adjustmentTask.textContent = adjust ? `${row[1]} · ${row[2]}` : '';
     adjustmentPreview.hidden = !adjust;
     issueMask.classList.toggle('is-readonly', readOnly);
+    issueMask.classList.toggle('is-scheduling', !readOnly && !adjust);
     issueDate.disabled = readOnly;
     issueAdjustment.hidden = !adjust;
     issueAdjustmentReason.disabled = !adjust;
@@ -700,8 +718,9 @@
     issueFields.task.innerHTML = window.clinicalTaskNameMarkup({name:row[1],method:row[3],formName:config.formName||row[1]+'表'});
     issueFields.visit.textContent = row[2];
     issueFields.method.textContent = window.clinicalTaskMethodLabel({method:row[3]});
-    issueFields.formName.hidden = !config.formName;
-    issueFields.formName.innerHTML = config.formName ? `表单：<button type="button" data-form-preview="${escapeMarkup(config.formName)}">${escapeMarkup(config.formName)}</button>` : '';
+    issueFields.formName.hidden = window.clinicalTaskMethodLabel({method:row[3]}) !== '填写表单';
+    issueFields.formName.className = 'clinical-task-form-link';
+    issueFields.formName.innerHTML = window.clinicalTaskFormLinkMarkup({name:row[1],method:row[3],formName:config.formName||row[1]});
     issueFields.fillMode.textContent = config.fillMode;
     issueFields.description.textContent = config.description;
     issueFields.cycle.textContent = row[4];
@@ -844,6 +863,7 @@
   function openFollowupHistory(task) {
     currentExecutionTask = null;
     executionModalMode = 'followup-history';
+    executionMask.classList.remove('is-task-details');
     executionTitle.textContent = '操作记录';
     executionSubject.textContent = `${task.participant} ${task.participantId}`;
     executionPackage.hidden = true;
@@ -1014,7 +1034,7 @@
       if (activeMode === 'appointment') {
         appointmentFilter=button.dataset.wb1Tab==='draft'?'unbooked':'booked';
       } else if (activeMode === 'execution') {
-        executionFilter = { draft: pendingExecutionFilter, completed: 'completed', 'execution-none': 'none' }[button.dataset.wb1Tab];
+        executionFilter = { draft: pendingExecutionFilter, completed: 'completed', ended:'ended', 'execution-none': 'none' }[button.dataset.wb1Tab];
       } else if (activeMode === 'followup') {
         followupFilter = { draft: 'pending', sent: 'completed', none: 'none' }[button.dataset.wb1Tab];
       } else {
@@ -1153,12 +1173,6 @@
     activeSchedule.date = issueDate.value;
     renderIssuePreview();
   });
-  issuePreview.addEventListener('change', event => {
-    const input = event.target.closest('[data-wb1-issue-time]');
-    if (!input) return;
-    activeSchedule.times[Number(input.dataset.wb1IssueTime)] = input.value;
-    renderIssuePreview();
-  });
   issueSave.addEventListener('click', () => {
     if (issueReadOnly || adjustingIssued) return;
     if (!hasValidSchedule()) return;
@@ -1260,6 +1274,7 @@
   });
   executionPackage.addEventListener('click', () => {
     const task = currentExecutionTask;
+    if(!task || !(task.scope === 'completed' || task.completedAt))return;
     openExecutionModal(task, 'result');
   });
   executionBody.addEventListener('change', event => {
