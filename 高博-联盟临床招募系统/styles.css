@@ -567,7 +567,7 @@ dialog{position:fixed;inset:auto auto max(12px,calc((100dvh - var(--screen-heigh
 .match-state-supplement{--status-color:#f04438;--status-badge:#ffebe7;--status-surface:#fff8f7;--status-border:#ffebe7}
 .match-state-passed{--status-color:#3e63dd;--status-badge:#edf2fe;--status-surface:#f6f9ff;--status-border:#ebf2ff}
 .match-state-enrolled{--status-color:#09874d;--status-badge:#e5f7eb;--status-surface:#f4fbf6;--status-border:#e5f7eb}
-.match-state-rejected{--status-color:#505665;--status-badge:#f2f3f6;--status-surface:#fafafb;--status-border:#eceef1}
+.match-state-rejected,.match-state-notPassed{--status-color:#505665;--status-badge:#f2f3f6;--status-surface:#fafafb;--status-border:#eceef1}
 .match-detail{padding:15px 16px 22px}
 .match-detail-header{display:flex;align-items:flex-start;gap:8px}
 .match-detail-header h1{font-size:18px;line-height:23.04px;font-weight:600;letter-spacing:-.27px;color:#17273f}
@@ -601,6 +601,7 @@ dialog{position:fixed;inset:auto auto max(12px,calc((100dvh - var(--screen-heigh
 .match-feedback{display:flex;align-items:start;gap:10px;margin-top:17px;padding:12px;border:1px solid var(--status-border);border-radius:8px;background:var(--status-surface)}
 .match-feedback .symbol{display:grid;place-items:center;flex:0 0 24px;height:30px}
 .match-feedback .body{flex:1;min-width:0}
+.match-feedback.match-state-notPassed .symbol img{transform:scaleX(-1)}
 .match-feedback strong{display:block;font-size:14px;font-weight:500;line-height:22px}
 .match-feedback p{font-size:13px;line-height:20px;color:#616875;overflow-wrap:anywhere}
 .match-feedback button{width:100%;margin-top:10px;min-height:35px}

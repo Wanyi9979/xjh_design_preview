@@ -19,6 +19,7 @@ const projects = [
   { id: "demo-colorectal", title: "结直肠癌联合方案研究", indication: "结直肠癌", phase: "III 期", summary: "比较两种研究方案在转移性结直肠癌患者中的疗效与安全性。", inclusion: "转移性结直肠癌" },
   { id: "demo-lymphoma", title: "B 细胞淋巴瘤新药研究", indication: "B 细胞淋巴瘤", phase: "I/II 期", summary: "评估研究药物在复发或难治性 B 细胞淋巴瘤患者中的耐受性与初步疗效。", inclusion: "复发或难治性 B 细胞淋巴瘤" },
   { id: "demo-ovarian", title: "卵巢癌维持治疗研究", indication: "卵巢癌", phase: "II/III 期", summary: "观察研究方案用于卵巢癌维持治疗时的疾病进展情况与安全性。", inclusion: "完成初始治疗后的卵巢癌" },
+  { id: "demo-gastric", title: "胃癌联合治疗方案研究", indication: "胃癌", phase: "II 期", summary: "评估联合研究方案在晚期胃癌患者中的疗效和安全性。", inclusion: "既往接受过系统治疗的晚期胃癌" },
 ];
 const matchApplicationFixtures = [
   ["review", "solid", "高博上海中心"],
@@ -26,6 +27,7 @@ const matchApplicationFixtures = [
   ["passed", "demo-colorectal", "联盟南京研究中心"],
   ["enrolled", "demo-lymphoma", "高博北京中心"],
   ["rejected", "demo-ovarian", "联盟成都研究中心"],
+  ["notPassed", "demo-gastric", "高博上海中心"],
 ];
 const uploadLimit = 10;
 const statuses = {
@@ -34,6 +36,7 @@ const statuses = {
   passed: { label: "待入组", tone: "good" },
   enrolled: { label: "已入组", tone: "good" },
   rejected: { label: "已取消", tone: "warn" },
+  notPassed: { label: "未通过", tone: "warn" },
 };
 const storeKey = "gaobo-patient-demo-standalone-v1";
 const get = (id) => document.getElementById(id);
@@ -276,10 +279,13 @@ function renderFiles() {
     '<p class="figma-upload-tip">' + postImage("files-info.svg") + '请确保资料完整、清晰，便于准确识别</p></section></article>';
 }
 function seedMatchApplications() {
-  if (state.matchFixturesLoaded) return;
+  const existingIds = new Set(state.apps.map((app) => app.id));
+  let added = false;
   const day = 86400000;
   const now = Date.now();
   for (const [index, [status, project, center]] of matchApplicationFixtures.entries()) {
+    const id = "match-demo-" + status;
+    if (existingIds.has(id)) continue;
     const history = [{label:"提交报名", time:now - (5 + index) * day}];
     if (["passed", "enrolled", "rejected"].includes(status)) {
       history.push({label:"补充材料", time:now - 4 * day}, {label:"审核通过", time:now - 2 * day});
@@ -287,12 +293,15 @@ function seedMatchApplications() {
     if (status === "enrolled" || status === "rejected") {
       history.push({label:status === "enrolled" ? "已完成入组" : "已取消入组", time:now - day});
     }
+    if (status === "notPassed") history.push({label:"未通过", time:now - day});
     state.apps.push({
-      id:"match-demo-" + status, project, featured:index === 0, center, status,
+      id, project, featured:index === 0, center, status,
       feedback:status === "supplement" ? projectById(project).request : "",
       attachments:[], history,
     });
+    added = true;
   }
+  if (!added) return;
   state.matchFixturesLoaded = true;
   save();
 }
@@ -396,7 +405,7 @@ function matchBadge(app) {
 }
 function renderApps() {
   const filter = route.filter || "all";
-  const statusOrder = {supplement:0, review:1, passed:2, enrolled:3, rejected:4};
+  const statusOrder = {supplement:0, review:1, passed:2, enrolled:3, notPassed:4, rejected:5};
   const ordered = state.apps.filter((app) => filter === "all" || app.status === filter);
   ordered.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
   const cards = ordered.map((app) => {
@@ -414,12 +423,15 @@ const feedbackContent = {
   passed:["pending", "待入组", "您已通过初步筛选，研究团队会尽快联系您"],
   enrolled:["enrolled", "您已完成项目入组", "感谢您的参与"],
   rejected:["cancelled", "已取消入组", "经过沟通，您已取消入组安排"],
+  notPassed:["not-passed", "申请未通过", "您不符合该项目条件，申请未通过"],
 };
 function renderMatchFeedback(app, onSupplementPage = false) {
   const [icon, title, explanation] = feedbackContent[app.status];
   const asset = onSupplementPage ? "supplement-notice" : icon;
+  const description = app.status === "notPassed" ? explanation : app.feedback || explanation;
+  const reviewNote = app.status === "notPassed" && app.feedback ? '<p>审核说明：' + safe(app.feedback) + '</p>' : "";
   return '<section class="match-feedback match-state-' + app.status + '">' + '<span class="symbol">' + postImage(asset + ".svg") +
-    '</span><div class="body"><strong>' + title + '</strong><p>' + safe(app.feedback || explanation) + '</p>' +
+    '</span><div class="body"><strong>' + title + '</strong><p>' + safe(description) + '</p>' + reviewNote +
     (!onSupplementPage && app.status === "supplement" ? button("补充资料", "supplement", "match-outline", 'data-id="' + appKey(app) + '"') : '') +
     '</div></section>';
 }
@@ -544,7 +556,7 @@ function reviewSheet(id) {
   const project = projectById(applicationByKey(id).project);
   openSheet("模拟审核 · " + project.title,
     '<form class="stack" data-form="review" data-id="' + id + '"><label class="field">审核结果<select name="status">' +
-    '<option value="passed">通过</option><option value="supplement">驳回，需补材料</option><option value="rejected">驳回，结束报名</option>' +
+    '<option value="passed">通过</option><option value="supplement">驳回，需补材料</option><option value="notPassed">未通过</option><option value="rejected">取消报名</option>' +
     '</select></label><label class="field">中心反馈（驳回时必填）<textarea name="feedback" maxlength="300"></textarea></label>' +
     button("填入示例补充要求", "sample-feedback", "textbtn", 'data-id="' + id + '"') + '<p class="form-note" role="alert"></p>' +
     '<button class="action full" type="submit">发送审核结果</button></form>');
@@ -672,6 +684,7 @@ function submitReview(form) {
   if (app?.status !== "review") return;
   const values = new FormData(form);
   const status = values.get("status");
+  if (!["passed", "supplement", "notPassed", "rejected"].includes(status)) return;
   const feedback = values.get("feedback").trim();
   if (status !== "passed" && !feedback) {
     form.querySelector(".form-note").textContent = "请填写驳回原因或需要补充的材料。";
@@ -905,5 +918,6 @@ sheet.addEventListener("submit", (event) => {
   if (event.target.dataset.form === "review") submitReview(event.target);
   if (event.target.dataset.form === "permission-other") actions["allow-permission"]();
 });
+if (state.matchFixturesLoaded) seedMatchApplications();
 render();
 queueMatch();
