@@ -24,18 +24,24 @@ const projects = [
 const matchApplicationFixtures = [
   ["review", "solid", "高博上海中心"],
   ["supplement", "demo-breast", "联盟杭州研究中心"],
-  ["passed", "demo-colorectal", "联盟南京研究中心"],
   ["enrolled", "demo-lymphoma", "高博北京中心"],
-  ["rejected", "demo-ovarian", "联盟成都研究中心"],
   ["notPassed", "demo-gastric", "高博上海中心"],
 ];
+const regions = {
+  all: {label:"全部地区", centers:null},
+  east: {label:"华东地区", centers:["高博上海中心", "联盟南京研究中心", "联盟杭州研究中心"]},
+  north: {label:"华北地区", centers:["高博北京中心"]},
+  south: {label:"华南地区", centers:["联盟合作医院·广州", "联盟合作·广州"]},
+  central: {label:"华中地区", centers:[]},
+  northeast: {label:"东北地区", centers:[]},
+  southwest: {label:"西南地区", centers:["联盟成都研究中心"]},
+  northwest: {label:"西北地区", centers:[]},
+};
 const uploadLimit = 10;
 const statuses = {
   review: { label: "审核中", tone: "" },
   supplement: { label: "待补充", tone: "warn" },
-  passed: { label: "待入组", tone: "good" },
-  enrolled: { label: "已入组", tone: "good" },
-  rejected: { label: "已取消", tone: "warn" },
+  enrolled: { label: "已通过", tone: "good" },
   notPassed: { label: "未通过", tone: "warn" },
 };
 const storeKey = "gaobo-patient-demo-standalone-v1";
@@ -45,6 +51,8 @@ const sheet = get("sheet");
 const defaultStatus = get("phone-status").innerHTML;
 const figmaImage = (file, attributes = "") => '<img src="figma-scan-assets/' + file + '" alt="" ' + attributes + '>';
 const postImage = (file, attributes = "") => '<img src="figma-match-assets/' + file + '" alt="" ' + attributes + '>';
+const hospitalLogo = '<img src="figma-scan-assets/intro-logo.png" width="108" height="28" alt="中国药科大学附属上海高博肿瘤医院">';
+const introStages = ["intro", "scan-home", "match-about"];
 const postStages = ["match-about", "match-supplement"];
 const scanStages = ["intro", "upload", "receipt", "scan-home"];
 const projectById = (id) => projects.find((project) => project.id === id);
@@ -58,11 +66,14 @@ const button = (label, action, style = "secondary", attributes = "") => '<button
 const pill = (label, tone = "") => '<span class="pill ' + tone + '">' + label + '</span>';
 
 function initialState() {
-  return { scanFiles: [], scanSubmitted: false, matchFixturesLoaded: false, supplementDrafts: {}, files: [], apps: [], visible: null, latest: null, job: null, round: 0, doctor: false };
+  return { scanFiles: [], scanSubmitted: false, matchFixturesLoaded: false, supplementDrafts: {}, files: [], apps: [], visible: null, latest: null, job: null, round: 0, doctor: false, region: "all", regionTouched: false };
 }
 function restore() {
   try {
-    const saved = {...initialState(), ...JSON.parse(localStorage.getItem(storeKey))};
+    const stored = JSON.parse(localStorage.getItem(storeKey));
+    const saved = {...initialState(), ...stored};
+    if (!stored?.regionTouched) saved.region = "all";
+    saved.apps = saved.apps.filter((app) => !["match-demo-passed", "match-demo-rejected"].includes(app.id));
     for (const [status, project, center] of matchApplicationFixtures) {
       if (project === "solid") continue;
       const app = saved.apps.find((item) => item.id === "match-demo-" + status && item.project === "solid");
@@ -109,7 +120,9 @@ function render() {
   const postTabs = postMatch && !route.stage && !route.project && !route.application;
   const libraryNote = postTabs && route.tab === "files";
   const figmaScreen = scanStages.includes(route.stage) || postMatch;
+  const introduction = introStages.includes(route.stage);
   view.parentElement.classList.toggle("is-figma-scan", figmaScreen);
+  view.parentElement.classList.toggle("is-platform-intro", introduction);
   view.parentElement.classList.toggle("is-post-match", postMatch);
   view.parentElement.classList.toggle("has-post-tabs", postTabs);
   view.parentElement.classList.toggle("has-library-note", libraryNote);
@@ -135,7 +148,7 @@ function render() {
   const originalContent = route.stage === "upload" || route.stage === "receipt" || route.project ||
     (!route.stage && !route.application && ["match", "files"].includes(route.tab));
   view.parentElement.classList.toggle("is-original-content", !!originalContent);
-  get("header").innerHTML = postMatch ? renderMatchHeader() : figmaScreen ? renderScanHeader() : scanning ? '<strong>扫一扫</strong>' : '<div class="brand">'  + (canGoBack
+  get("header").innerHTML = postMatch && !introduction ? renderMatchHeader() : figmaScreen ? renderScanHeader() : scanning ? '<strong>扫一扫</strong>' : '<div class="brand">'  + (canGoBack
     ? '<button class="back" type="button" data-action="back" aria-label="返回">‹</button>'
     : '<span class="brand-icon" aria-hidden="true">＋</span>') +
     '<strong>' + heading + '</strong></div><button class="capsule" type="button" data-action="demo" aria-label="演示控制">••• <em>◎</em></button>';
@@ -161,13 +174,12 @@ function renderStage() {
         '<span class="time">刚刚</span></div><div class="body-t">临床试验匹配通知</div><p class="body-d">' +
         (state.job && !state.visible ? "资料正在匹配，完成后可查看项目。" : "您的临床试验匹配已完成，可点击查看") +
         '</p><div class="tip">点击进入小程序 ›</div></button></section>';
-    case "match-about":
-      return renderScanIntroduction(false, true);
     case "match-supplement":
       return renderMatchSupplement();
+    case "match-about":
     case "intro":
     case "scan-home":
-      return renderScanIntroduction(route.stage === "scan-home");
+      return renderPlatformIntroduction();
     case "upload":
       return renderScanUpload();
     case "receipt":
@@ -178,10 +190,13 @@ function renderStage() {
 }
 
 function renderScanHeader() {
-  const branded = route.stage === "intro" || route.stage === "scan-home";
-  const left = branded ? '<div class="figma-brand"><i aria-hidden="true">联</i>联盟临床试验招募平台</div>' :
-    button(figmaImage("nav-back.svg"), route.stage === "receipt" ? "scan-return" : "back", "figma-back", 'aria-label="返回"');
-  return left + (route.stage === "upload" ? '<strong class="figma-title">上传资料</strong>' : '') +
+  const back = button(figmaImage("nav-back.svg"), route.stage === "receipt" ? "scan-return" : "back", "figma-back", 'aria-label="返回"');
+  const about = route.stage === "match-about";
+  const left = !about && introStages.includes(route.stage) ? '<div class="figma-intro-brand">' +
+    (route.returnTo ? back : "") +
+    hospitalLogo + '</div>' : back;
+  const title = about ? "平台介绍" : route.stage === "upload" ? "上传资料" : "";
+  return left + (title ? '<strong class="figma-title">' + title + '</strong>' : "") +
     button(figmaImage("nav-circle.svg") + '<span aria-hidden="true"></span>' + figmaImage("nav-dots.svg"),
       "demo", "figma-capsule", 'aria-label="演示控制"');
 }
@@ -192,33 +207,31 @@ function renderScanFooter() {
   if (route.stage === "scan-home") return button("已提交材料，正在匹配中...", "scan-submit", "figma-button", "disabled");
   return "";
 }
-function renderScanIntroduction(returned, about = false) {
-  const prefix = about ? "about-" : returned ? "returned-" : "intro-";
-  const image = about ? postImage : figmaImage;
-  const compact = returned || about;
+function renderPlatformIntroduction() {
   const benefits = [
     ["pill", "获取新疗法机会", "了解前沿治疗方案"],
     ["shield", "严格安全保障", "全程规范专业"],
     ["team", "专业团队支持", "专业人员陪伴指导"],
   ];
   const sections = [
-    ["关于平台", "我们是联盟临床试验招募平台，对接全国多家医院研究中心，汇集正在开展的肿瘤及其他疾病临床研究项目。"],
-    ["什么是临床试验", "很多患者在常规治疗之外，会希望了解有没有新的治疗方案可以选择。临床试验，就是用来验证新药、新疗法安全性和有效性的医学研究。符合条件的受试者，有机会免费使用试验相关的研究药物、接受方案要求的相关检查，同时得到研究团队密切的随访观察。"],
+    ["关于平台",
+      "上海高博肿瘤医疗联盟依托上海高博肿瘤医院的专业医疗与科研资源，联合全国多家临床研究中心，致力于肿瘤领域的临床研究与创新疗法探索。",
+      "平台汇集优质临床试验资源，为患者提供项目匹配与专业指导，帮助患者探索更多潜在的治疗机会。"],
+    ["什么是临床试验", "很多患者在常规治疗之外，会希望了解有没有新的治疗方案可以选择。临床试验，就是用来验证新药、新疗法安全性和有效性的医学研究。<br>符合条件的受试者，有机会免费使用试验相关的研究药物、接受方案要求的相关检查，同时得到研究团队密切的随访观察。"],
     ["您可以获得", "如果您想了解自己是否有机会参与合适的临床试验，可以向我们提供您的相关病史资料，包括疾病诊断、分期、既往治疗用药记录、近期检验及检查报告等信息。我们会基于您的病情，智能筛选匹配条件相符的在研项目，协助您对接对应的医院研究中心。"],
   ];
-  return '<article' + (about ? ' class="match-about"' : "") + '>' + '<section class="figma-intro-hero' + (compact ? ' returned' : '') + '">' +
-    image(prefix + "shadow.svg", 'class="shadow"') + image(prefix + "shadow-small.svg", 'class="shadow-small"') +
-    image(prefix + "hero.png", 'class="art"') +
+  return '<article><section class="figma-intro-hero">' +
+    figmaImage("intro-shadow.svg", 'class="shadow"') + figmaImage("intro-shadow-small.svg", 'class="shadow-small"') +
+    figmaImage("intro-hero.png", 'class="art"') +
     '<div class="copy"><h1>临床试验<span>招募平台</span></h1>' +
-    (returned ? '<p>连接患者与临床研究，<br>为更多治疗选择提供机会</p>' : '<p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>') +
-    image(prefix + "line.svg", 'class="underline"') + '</div></section><div class="figma-intro-body">' +
-    '<div class="figma-doctor">推荐医生：<strong>刘志远</strong></div>' +
-    '<div class="figma-benefits' + (compact ? ' returned-benefits' : '') + '">' +
+    '<p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>' +
+    figmaImage("intro-line.svg", 'class="underline"') + '</div></section><div class="figma-intro-body">' +
+    '<div class="figma-benefits">' +
     benefits.map(([icon, title, caption]) => '<div class="figma-benefit"><span class="figma-benefit-icon">' +
-      image((about ? "about-" : returned ? "returned-" : "benefit-") + icon + ".svg") + '</span><div><strong>' + title +
+      figmaImage("benefit-" + icon + ".svg") + '</span><div><strong>' + title +
       '</strong><small>' + caption + '</small></div></div>').join("") + '</div>' +
-    sections.map(([title, copy]) => '<section class="figma-intro-section"><h2 class="figma-section-title">' +
-      title + '</h2><p>' + copy + '</p></section>').join("") + '</div></article>';
+    sections.map(([title, ...paragraphs]) => '<section class="figma-intro-section"><h2 class="figma-section-title">' +
+      title + '</h2>' + paragraphs.map((copy) => '<p>' + copy + '</p>').join("") + '</section>').join("") + '</div></article>';
 }
 function renderRecordGuide(assets) {
   const guide = [
@@ -287,12 +300,10 @@ function seedMatchApplications() {
     const id = "match-demo-" + status;
     if (existingIds.has(id)) continue;
     const history = [{label:"提交报名", time:now - (5 + index) * day}];
-    if (["passed", "enrolled", "rejected"].includes(status)) {
+    if (status === "enrolled") {
       history.push({label:"补充材料", time:now - 4 * day}, {label:"审核通过", time:now - 2 * day});
     }
-    if (status === "enrolled" || status === "rejected") {
-      history.push({label:status === "enrolled" ? "已完成入组" : "已取消入组", time:now - day});
-    }
+    if (status === "enrolled") history.push({label:"报名申请已通过", time:now - day});
     if (status === "notPassed") history.push({label:"未通过", time:now - day});
     state.apps.push({
       id, project, featured:index === 0, center, status,
@@ -316,9 +327,9 @@ function renderMatchNav() {
 function renderMatchHeader() {
   const home = !route.stage && !route.project && !route.application && route.tab === "match";
   let title = "";
-  if (!home) title = route.stage === "match-about" ? "平台介绍" : route.stage === "match-supplement" ? "补充资料" :
+  if (!home) title = route.stage === "match-supplement" ? "补充资料" :
     route.application ? "项目详情" : route.project ? "项目报名" : route.tab === "apps" ? "我的报名" : "我的资料";
-  return (home ? '<div class="figma-brand"><i aria-hidden="true">联</i>联盟临床试验招募平台</div>' :
+  return (home ? '<div class="figma-intro-brand">' + hospitalLogo + '</div>' :
     button(figmaImage("nav-back.svg"), "back", "figma-back", 'aria-label="返回"') +
     '<strong class="figma-title">' + title + '</strong>') +
     button(figmaImage("nav-circle.svg") + '<span aria-hidden="true"></span>' + figmaImage("nav-dots.svg"),
@@ -362,7 +373,9 @@ function renderSupplementReminder() {
 function renderMatches() {
   const filter = route.filter || "all";
   const visible = state.visible?.ids || [];
-  const ids = visible.filter((id) => filter === "all" || !!applicationFor(id) === (filter === "applied"));
+  const region = regions[state.region] || regions.all;
+  const ids = visible.filter((id) => (!region.centers || projectById(id).centers.some((center) => region.centers.includes(center))) &&
+    (filter === "all" || !!applicationFor(id) === (filter === "applied")));
   const filters = [["all", "全部"], ["recruiting", "招募中"], ["applied", "已报名"]].map(([id, label]) =>
     button(label, "match-filter", "", 'data-id="' + id + '" aria-pressed="' + (filter === id) + '"')).join("");
   return '<article class="match-home"><section class="match-home-banner">' + postImage("home-shadow.svg", 'class="shadow"') +
@@ -370,8 +383,12 @@ function renderMatches() {
     '<div class="copy"><h1>临床试验<span>招募平台</span></h1><p><span>连接患者与临床研究，</span><span>为更多治疗选择提供机会</span></p>' +
     button('平台介绍<span aria-hidden="true">›</span>', "match-about", "") + '</div></section>' + renderSupplementReminder() +
     '<div class="row match-heading"><h2>项目匹配结果</h2>' +
+    button(region.label + '<span class="match-region-arrow">' + postImage("region-arrow.svg") + '</span>',
+      "open-region", "match-region-toggle", 'aria-haspopup="dialog"') +
     '</div>' + renderRematchStatus() + '<div class="match-filters" aria-label="筛选匹配项目">' + filters + '</div>' +
-    '<div class="match-card-list">' + (ids.length ? ids.map(renderCard).join("") : '<p class="match-empty">暂无匹配项目</p>') + '</div></article>';
+    (ids.length ? '<div class="match-card-list">' + ids.map(renderCard).join("") + '</div>' :
+      '<div class="match-empty-results" role="status"><div class="match-empty-picture">' +
+      postImage("match-empty.png") + '</div><p>暂无数据</p></div>') + '</article>';
 }
 function renderCard(id) {
   const project = projectById(id);
@@ -386,7 +403,8 @@ function renderMatchSummary(project, app = null) {
   const address = app && project.addresses?.[app.center];
   const center = app ? '<p><b>报名中心：</b><span class="center-address">' + safe(app.center) +
     (address ? '（' + safe(address) + '）' : '') + '</span></p>' : "";
-  return '<div class="match-summary">' + center + '<p><b>试验目的：</b>' + safe(project.summary) +
+  return '<div class="match-summary">' + center + '<p><b>推荐医生：</b>刘志远</p>' +
+    '<p><b>试验目的：</b>' + safe(project.summary) +
     '</p><p><b>适应症：</b>' + safe(project.inclusion || project.indication) + '</p></div>';
 }
 function renderProject(id) {
@@ -405,7 +423,7 @@ function matchBadge(app) {
 }
 function renderApps() {
   const filter = route.filter || "all";
-  const statusOrder = {supplement:0, review:1, passed:2, enrolled:3, notPassed:4, rejected:5};
+  const statusOrder = {supplement:0, review:1, enrolled:2, notPassed:3};
   const ordered = state.apps.filter((app) => filter === "all" || app.status === filter);
   ordered.sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);
   const cards = ordered.map((app) => {
@@ -420,9 +438,7 @@ function renderApps() {
 const feedbackContent = {
   review:["review", "您已完成项目报名，审核中", "研究团队审核后将尽快与您联系"],
   supplement:["supplement", "材料待补充", "请补充相关材料"],
-  passed:["pending", "待入组", "您已通过初步筛选，研究团队会尽快联系您"],
-  enrolled:["enrolled", "您已完成项目入组", "感谢您的参与"],
-  rejected:["cancelled", "已取消入组", "经过沟通，您已取消入组安排"],
+  enrolled:["enrolled", "您的报名申请已通过", "感谢您的参与"],
   notPassed:["not-passed", "申请未通过", "您不符合该项目条件，申请未通过"],
 };
 function renderMatchFeedback(app, onSupplementPage = false) {
@@ -463,10 +479,23 @@ function newSupplementFile(index) {
 }
 
 function openSheet(title, content) {
-  sheet.classList.remove("permission-example", "scan-image-viewer", "rematch-dialog");
+  sheet.classList.remove("permission-example", "scan-image-viewer", "rematch-dialog", "region-dialog");
   sheet.innerHTML = '<div class="row"><h2 id="sheet-title">' + title +
     '</h2><button type="button" class="close" data-action="close" aria-label="关闭">×</button></div>' + content;
   if (!sheet.open) sheet.showModal();
+}
+function showRegionPicker() {
+  const current = Object.hasOwn(regions, state.region) ? state.region : "all";
+  sheet.classList.remove("permission-example", "scan-image-viewer", "rematch-dialog");
+  sheet.classList.add("region-dialog");
+  positionPhoneDialog();
+  sheet.innerHTML = '<div class="region-header"><h2 id="sheet-title">选择地区</h2>' +
+    button(postImage("region-close.svg"), "close", "", 'aria-label="关闭"') + '</div>' +
+    '<div class="region-options" role="radiogroup" aria-labelledby="sheet-title">' +
+    Object.entries(regions).map(([id, region]) => button(region.label, "select-region", "region-option",
+      'data-id="' + id + '" role="radio" aria-checked="' + (id === current) + '"')).join("") + '</div>';
+  if (!sheet.open) sheet.showModal();
+  sheet.querySelector('[aria-checked="true"]')?.focus({preventScroll:true});
 }
 function positionPhoneDialog() {
   const screen = view.parentElement.getBoundingClientRect();
@@ -479,7 +508,7 @@ function positionPhoneDialog() {
   sheet.style.setProperty("--phone-dialog-height", Math.max(0, visibleHeight) + "px");
 }
 function showPermissionExample() {
-  sheet.classList.remove("scan-image-viewer", "rematch-dialog");
+  sheet.classList.remove("scan-image-viewer", "rematch-dialog", "region-dialog");
   sheet.classList.add("permission-example");
   positionPhoneDialog();
   sheet.innerHTML = '<div class="permission-app"><span class="permission-icon" aria-hidden="true">联</span>' +
@@ -502,7 +531,7 @@ function showOtherPermissionNumber() {
 }
 function showFileImage(file, photo) {
   if (!file) return;
-  sheet.classList.remove("permission-example", "rematch-dialog");
+  sheet.classList.remove("permission-example", "rematch-dialog", "region-dialog");
   sheet.classList.add("scan-image-viewer");
   positionPhoneDialog();
   sheet.innerHTML = '<div class="scan-image-header"><h2 id="sheet-title">' + safe(file.name) + '</h2>' +
@@ -511,7 +540,7 @@ function showFileImage(file, photo) {
   if (!sheet.open) sheet.showModal();
 }
 function updatePhoneDialogPosition() {
-  if (sheet.open && sheet.matches(".permission-example, .scan-image-viewer, .rematch-dialog")) positionPhoneDialog();
+  if (sheet.open && sheet.matches(".permission-example, .scan-image-viewer, .rematch-dialog, .region-dialog")) positionPhoneDialog();
 }
 window.addEventListener("resize", updatePhoneDialogPosition);
 window.addEventListener("scroll", updatePhoneDialogPosition);
@@ -556,7 +585,7 @@ function reviewSheet(id) {
   const project = projectById(applicationByKey(id).project);
   openSheet("模拟审核 · " + project.title,
     '<form class="stack" data-form="review" data-id="' + id + '"><label class="field">审核结果<select name="status">' +
-    '<option value="passed">通过</option><option value="supplement">驳回，需补材料</option><option value="notPassed">未通过</option><option value="rejected">取消报名</option>' +
+    '<option value="enrolled">通过</option><option value="supplement">驳回，需补材料</option><option value="notPassed">未通过</option>' +
     '</select></label><label class="field">中心反馈（驳回时必填）<textarea name="feedback" maxlength="300"></textarea></label>' +
     button("填入示例补充要求", "sample-feedback", "textbtn", 'data-id="' + id + '"') + '<p class="form-note" role="alert"></p>' +
     '<button class="action full" type="submit">发送审核结果</button></form>');
@@ -568,7 +597,7 @@ function confirmRematch() {
     state.files.length ? "" : "disabled");
 }
 function openPhoneConfirmation(title, description, label, action, attributes) {
-  sheet.classList.remove("permission-example", "scan-image-viewer");
+  sheet.classList.remove("permission-example", "scan-image-viewer", "region-dialog");
   sheet.classList.add("rematch-dialog");
   positionPhoneDialog();
   sheet.innerHTML = '<h2 id="sheet-title">' + safe(title) + '</h2>' +
@@ -684,15 +713,15 @@ function submitReview(form) {
   if (app?.status !== "review") return;
   const values = new FormData(form);
   const status = values.get("status");
-  if (!["passed", "supplement", "notPassed", "rejected"].includes(status)) return;
+  if (!["enrolled", "supplement", "notPassed"].includes(status)) return;
   const feedback = values.get("feedback").trim();
-  if (status !== "passed" && !feedback) {
+  if (status !== "enrolled" && !feedback) {
     form.querySelector(".form-note").textContent = "请填写驳回原因或需要补充的材料。";
     return;
   }
   app.status = status;
-  app.feedback = feedback || "中心已通过本次报名审核，请留意后续联系。";
-  app.history.push({label:status === "passed" ? "审核通过" : status === "rejected" ? "已取消入组" : statuses[status].label, time:Date.now()});
+  app.feedback = feedback || "您的报名申请已通过，请留意后续联系。";
+  app.history.push({label:status === "enrolled" ? "报名申请已通过" : statuses[status].label, time:Date.now()});
   save();
   sheet.close();
   render();
@@ -750,6 +779,16 @@ const actions = {
   },
   application: (id) => navigate(route.tab, {application:id, filter:route.filter}),
   "match-filter": (filter) => { route.filter = filter; render(); },
+  "open-region": showRegionPicker,
+  "select-region": (id) => {
+    if (!Object.hasOwn(regions, id)) return;
+    state.region = id;
+    state.regionTouched = true;
+    save();
+    sheet.close();
+    render();
+    view.querySelector(".match-region-toggle")?.focus({preventScroll:true});
+  },
   "match-about": () => {
     sheet.close();
     navigate(route.tab, {stage:"match-about", returnTo:route});
