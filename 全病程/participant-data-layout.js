@@ -3,6 +3,16 @@
  const workspace = document.querySelector('#data-entry-workspace');
  const form = workspace?.querySelector('.data-form-panel');
  if (!form) return;
+ const nav = workspace.querySelector('.data-entry-nav');
+ const search = nav?.querySelector('.data-search');
+ const stateLabel = nav?.querySelector('.data-state-filter');
+ if (search && stateLabel) {
+  const combined = document.createElement('div');
+  combined.className = 'data-search-filter';
+  stateLabel.querySelector('span')?.classList.add('sr-only');
+  search.before(combined);
+  combined.append(stateLabel, search);
+ }
  const fields = document.createElement('div');
  fields.className = 'profile-data-fields';
  const rows = [...form.querySelectorAll(':scope > .data-form-row')];

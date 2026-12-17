@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>工作台 · 临床研究</title>
   <link rel="stylesheet" href="app-shell.css">
+  <link rel="stylesheet" href="workbench-queries.css?v=query-info-card-7">
   <link rel="stylesheet" href="workbench.css?v=26">
 <script src="dialog-focus.js"></script><script src="required-fields.js?v=1"></script>
 <script src="demo-participant-identity.js?v=1"></script><script src="visit-protocols.js?v=demo-identity-1"></script>
 <script src="shared-scope.js?v=platform-index-5"></script><script src="app-shell.js?v=platform-index-4"></script><link rel="stylesheet" href="aggregate-navigation.css?v=scope-transition-3">
-<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><link rel="stylesheet" href="workbench-focus.css?v=project-first-1"><link rel="stylesheet" href="workbench-layout.css?v=focus-tabs-6"><link rel="stylesheet" href="workbench-figma.css?v=collection-method-1"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="centered-dialogs.css?v=required-markers-2"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="workbench-overview.css?v=figma-workbench-4972-1"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="visit-status.css?v=inactive-state-4"><link rel="stylesheet" href="workbench-figma-layout.css?v=today-heading-final-20"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script></head>
+<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><link rel="stylesheet" href="workbench-focus.css?v=project-first-1"><link rel="stylesheet" href="workbench-layout.css?v=focus-tabs-6"><link rel="stylesheet" href="workbench-figma.css?v=collection-method-1"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="centered-dialogs.css?v=required-markers-2"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="workbench-overview.css?v=figma-workbench-4972-1"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="visit-status.css?v=inactive-state-4"><link rel="stylesheet" href="workbench-figma-layout.css?v=overdue-badge-24"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script><script src="requirements-entry.js?v=1" defer></script>
+</head>
 <body>
   <main class="page">
     <section class="workbench-one" aria-label="工作台">
@@ -28,8 +30,17 @@
             <button class="wb1-task-card" data-wb1-summary="followup" type="button" aria-pressed="false" title="待跟进参与者"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">待跟进参与者</span><strong>4</strong></span></button>
             <button class="wb1-task-card" data-wb1-summary="processing" type="button" aria-pressed="false" title="待数据录入"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">待数据录入</span><strong>4</strong></span></button>
             <button class="wb1-task-card is-active" data-wb1-summary="issue" type="button" aria-pressed="true" title="待发放访视任务"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">待发放访视任务</span><strong>7</strong></span></button>
-            <button class="wb1-task-card" data-wb1-summary="execution" type="button" aria-pressed="false" title="待处理访视任务"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">待处理访视任务</span><strong>6</strong></span></button>
-            <button class="wb1-task-card" data-wb1-summary="execution-overdue" type="button" aria-pressed="false" title="逾期待处理访视任务"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">逾期待处理访视任务</span><strong>1</strong></span></button>
+            <div class="wb1-task-card wb-summary-execution">
+              <span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span>
+              <span class="wb1-stat-copy">
+                <span class="wb1-stat-label" id="wb-summary-execution-label">待处理访视任务</span>
+                <span class="wb-summary-totals">
+                  <button class="wb-summary-total" data-wb1-summary="execution" data-summary-title="待处理访视任务" type="button" aria-pressed="false" aria-labelledby="wb-summary-execution-label wb-summary-execution-count"><strong id="wb-summary-execution-count">0</strong></button>
+                  <button class="wb-summary-overdue" data-wb1-summary="execution-overdue" data-summary-title="逾期待处理访视任务" type="button" aria-pressed="false">逾期 0</button>
+                </span>
+              </span>
+            </div>
+            <button class="wb1-task-card wb-summary-queries" type="button" data-query-open aria-label="打开质疑待回复"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">质疑待回复</span><strong data-query-pending-count>4</strong></span></button>
           </div>
 
           <section class="wb1-panel wb1-task-panel" aria-label="任务处理" hidden>
@@ -54,6 +65,51 @@
             </table>
           </div>
           <nav class="wb1-pagination" data-wb1-pagination aria-label="任务列表分页"></nav>
+          </section>
+          <section class="wb1-panel wb-query-panel" data-query-panel aria-label="质疑管理" hidden>
+            <div class="wb-query-toolbar">
+              <div class="wb1-task-tools wb-query-tabs" role="tablist" aria-label="质疑状态">
+                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="open" aria-selected="true">待回复（<span data-query-open-count></span>）</button>
+                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="resolved" aria-selected="false">已回复（<span data-query-resolved-count></span>）</button>
+              </div>
+              <form class="wb-list-filters" data-query-filters aria-label="质疑列表筛选">
+                <div class="wb1-filter is-search is-wide"><svg class="wb1-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" data-query-search aria-label="参与者姓名缩写/编号" placeholder="参与者姓名缩写/编号"><button class="wb1-filter-clear" type="button" data-query-clear aria-label="清空参与者搜索" hidden>×</button></div>
+                <select data-query-visit aria-label="访视"><option value="">全部访视</option></select>
+                <div class="wb-list-date-range" role="group" aria-label="质疑发出时间范围">
+                  <span>质疑发出时间</span>
+                  <input type="date" data-query-from aria-label="开始日期">
+                  <span aria-hidden="true">至</span>
+                  <input type="date" data-query-to aria-label="结束日期">
+                </div>
+                <button type="button" data-query-reset>重置</button>
+              </form>
+            </div>
+            <div class="wb1-table-wrap wb-query-table-wrap"><table class="wb1-table wb-query-table"><thead data-query-head></thead><tbody data-query-body></tbody></table></div>
+            <dialog class="wb-task-operation wb-query-resolution" aria-labelledby="wb-query-resolution-title" data-query-resolution>
+              <form>
+                <header><h2 id="wb-query-resolution-title">回复质疑</h2><button type="button" data-dismiss aria-label="关闭弹窗">×</button></header>
+                <div class="wb-task-operation-body">
+                  <dl class="wb-query-facts" aria-label="质疑信息"></dl>
+                  <label>回复措施<select name="solution" required>
+                    <option value="">请选择回复措施</option>
+                    <option>数据已修改 DATA CHANGE</option>
+                    <option>无需处理 NO ACTION REQUIRED</option>
+                    <option>无法回复 UNRESOLVABLE</option>
+                  </select></label>
+                  <label>备注<textarea name="note" placeholder="请输入备注"></textarea></label>
+                  <p role="alert" hidden data-resolution-error></p>
+                </div>
+                <footer><button type="button" data-dismiss>取消</button><button type="submit" class="primary">保存</button></footer>
+              </form>
+            </dialog>
+            <dialog class="wb-task-operation" aria-labelledby="wb-query-history-title" data-query-history-dialog>
+              <form method="dialog">
+                <header><h2 id="wb-query-history-title">操作记录</h2><button aria-label="关闭弹窗">×</button></header>
+                <div class="wb-task-operation-body" data-query-events></div>
+                <footer><button>关闭</button></footer>
+              </form>
+            </dialog>
+            <nav class="wb1-pagination" data-query-pagination aria-label="质疑列表分页"></nav>
           </section>
         </div>
 
@@ -220,7 +276,7 @@
   <script src="workbench-task-policy.js?v=ended-tasks-25"></script>
   <script src="participant-tasks.js?v=ended-tasks-25"></script>
 <script src="workbench-task-dialogs.js?v=fixed-visit-date-31"></script>
-  <script src="workbench.js?v=visit-date-all-lists-27"></script>
+  <script src="workbench.js?v=query-participant-links-32"></script>
 <script src="workbench-context.js?v=calendar-task-count-1"></script><script src="global-participant-search.js?v=scope-reconciliation-3"></script>
-<script src="workbench-list-filters.js?v=processing-trial-visit-9"></script><script src="workbench-overview.js?v=remove-window-module-4"></script><script src="aggregate-navigation.js?v=platform-index-7"></script><script src="table-actions.js?v=1"></script></body>
+<script src="workbench-list-filters.js?v=appointment-visit-select-10"></script><script src="workbench-overview.js?v=query-drill-1"></script><script src="workbench-queries.js?v=query-reply-6"></script><script src="aggregate-navigation.js?v=platform-index-7"></script><script src="table-actions.js?v=1"></script></body>
 </html>

@@ -11,6 +11,7 @@
     <select name="center" aria-label="任务中心筛选">${center.innerHTML}</select>
     <select name="trial" aria-label="试验筛选"><option value="">全部试验</option></select>
     <input name="task" type="search" placeholder="任务名称 / 跟进内容" aria-label="搜索任务名称或跟进内容">
+    <select name="appointmentVisit" aria-label="访视名称"><option value="">全部访视</option></select>
     <div class="wb-list-date-range" role="group" aria-label="日期范围">
       <span data-list-date-label>计划日期</span>
       <input name="start" type="date" aria-label="开始日期">
@@ -40,10 +41,10 @@
     const visitFilters = issue || mode === 'execution';
     form.classList.toggle('is-issue', issue);
     form.classList.toggle('has-visit-filters', visitFilters);
-    fields.task.hidden = fields.task.disabled = visitFilters || processing;
+    const appointment = mode === 'appointment';
+    fields.task.hidden = fields.task.disabled = visitFilters || processing || appointment;
+    fields.appointmentVisit.hidden = fields.appointmentVisit.disabled = !appointment;
     fields.trial.hidden = fields.trial.disabled = !processing;
-    fields.task.placeholder = mode === 'appointment' ? '访视名称' : '任务名称 / 跟进内容';
-    fields.task.setAttribute('aria-label', mode === 'appointment' ? '搜索访视名称' : '搜索任务名称或跟进内容');
     fields.visitCycle.hidden = fields.visitCycle.disabled = !(visitFilters || processing);
     fields.participantStatus.hidden = fields.participantStatus.disabled = !visitFilters;
     fields.visitCycle.options[0].textContent = processing ? '全部访视' : '当前访视周期';
@@ -88,6 +89,7 @@
   const state = () => ({
     project: fields.project.value, center: fields.center.value, search: search.value,
     task: fields.task.disabled ? '' : fields.task.value,
+    appointmentVisit: fields.appointmentVisit.disabled ? '' : fields.appointmentVisit.value,
     trial: fields.trial.disabled ? '' : fields.trial.value,
     visitCycle: fields.visitCycle.disabled ? '' : fields.visitCycle.value,
     participantStatus: fields.participantStatus.disabled ? '' : fields.participantStatus.value,
@@ -104,9 +106,11 @@
     return (!filters.task || name.toLowerCase().includes(filters.task.trim().toLowerCase()))
       && (!filters.start || date >= filters.start) && (!filters.end || date <= filters.end)
       && (!filters.trial || row.trial === filters.trial)
+      && (!filters.appointmentVisit || row.name === filters.appointmentVisit)
       && (!filters.visitCycle || visitName(row) === filters.visitCycle)
       && (!filters.participantStatus || participantStatus === filters.participantStatus);
   }
   setMode('issue');
-  window.workbenchListFilters = { state, inherit: clearFilters, matches, setMode };
+  const setAppointmentVisits = rows => setOptions(fields.appointmentVisit, rows.map(row => row.name));
+  window.workbenchListFilters = { state, inherit: clearFilters, matches, setMode, setAppointmentVisits };
 })();

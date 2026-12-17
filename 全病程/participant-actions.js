@@ -36,8 +36,49 @@
  document.querySelectorAll('.participant-header-actions .top-btn').forEach(b=>{if(b.textContent==='参与者状态')b.onclick=()=>open('status');if(b.textContent==='激活访视')b.onclick=()=>open('activate');});
  document.getElementById('rows')?.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(!button||!['参与者状态','访视激活'].includes(button.dataset.action))return;const row=button.closest('tr');const person=window.clinicalParticipantDirectory.create().participants.find(p=>p.study===row.dataset.study&&p.id===row.dataset.id);open(button.dataset.action==='参与者状态'?'status':'activate',person);});
  const search=document.querySelector('[aria-label="搜索访视或CRF"]');
- const filter=()=>{const q=search?.value.trim().toLowerCase()||'';document.querySelectorAll('.data-cycle-group').forEach(group=>{const match=group.querySelector('.data-cycle-head').textContent.toLowerCase().includes(q);let visible=0;group.querySelectorAll('.data-crf-card').forEach(card=>{card.hidden=!match&&!card.textContent.toLowerCase().includes(q);if(!card.hidden)visible++;});group.hidden=!visible;});};
- search?.addEventListener('input',filter);
- document.getElementById('data-cycle-list')?.addEventListener('click',event=>{const head=event.target.closest('.data-cycle-head');if(head){const collapsed=head.getAttribute('aria-expanded')==='true';head.setAttribute('aria-expanded',String(!collapsed));head.parentElement.querySelectorAll('.data-crf-card').forEach(card=>card.hidden=collapsed);}});
+ const stateFilter = document.getElementById('crf-state-filter');
+ const tree = document.getElementById('data-cycle-list');
+ if (tree && stateFilter) {
+   const empty = document.querySelector('.crf-filter-empty');
+   const collapsedCycles = new Set();
+   function filterTree() {
+     const keyword = search.value.trim().toLowerCase();
+     let total = 0;
+     for (const group of tree.querySelectorAll('.data-cycle-group')) {
+       const head = group.querySelector('.data-cycle-head');
+       const cards = group.querySelectorAll('.data-crf-card');
+       const cycle = cards[0]?.dataset.dataVisit;
+       const expanded = !collapsedCycles.has(cycle);
+       const visitMatches = head.textContent.toLowerCase().includes(keyword);
+       let matches = 0;
+       for (const card of cards) {
+         const match = (visitMatches || card.dataset.crf.toLowerCase().includes(keyword))
+           && (!stateFilter.value || card.dataset.state === stateFilter.value);
+         if (match) matches++;
+         card.hidden = !match || !expanded;
+       }
+       head.setAttribute('aria-expanded', String(expanded));
+       group.hidden = matches === 0;
+       total += matches;
+     }
+     empty.hidden = total > 0;
+   }
+   function applyFilters() {
+     collapsedCycles.clear();
+     filterTree();
+   }
+   search.addEventListener('input', applyFilters);
+   stateFilter.addEventListener('change', applyFilters);
+   window.addEventListener('journey-v2-clinical-crf-select', filterTree);
+   tree.addEventListener('click', event => {
+     const head = event.target.closest('.data-cycle-head');
+     if (!head) return;
+     const cycle = head.parentElement.querySelector('.data-crf-card')?.dataset.dataVisit;
+     if (collapsedCycles.has(cycle)) collapsedCycles.delete(cycle);
+     else collapsedCycles.add(cycle);
+     filterTree();
+   });
+   filterTree();
+ }
  const add=document.querySelector('.data-add-visit');if(add)add.onclick=()=>open('activate');
 })();

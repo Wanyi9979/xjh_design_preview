@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>访视数据模块需求文档</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fff; --ink: #182735; --muted: #526475; --accent: #2255a9;
+  --line: #d5e0e9; --bg: #f0f4f8; --soft: #edf3fa; --nav-ink: #36536c;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.76 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; }
+a { color: var(--accent); }
+a:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.skip { position:absolute; transform:translateY(-200%); top: 8px; left: 8px;
+  background: white; border: 1px solid var(--accent); padding: 4px 12px; z-index: 2; }
+.skip:focus { transform: translateY(0); }
+.layout { max-width: 1400px; margin: 0 auto; padding: 32px 28px 64px;
+  display: grid; grid-template-columns: 214px minmax(0,1fr); gap: 30px; align-items: start; }
+nav { position: sticky; top: 28px; padding: 8px 0 10px; }
+nav h2 { margin: 0 0 12px 10px; color: var(--ink); font-size: 14px; }
+nav ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+nav a { padding: 5px 8px; border-radius: 5px; display: flex; gap: 9px;
+  align-items: baseline; color: var(--nav-ink); font-size: 14px; line-height: 1.5; text-decoration: none; }
+nav a:hover { background: #e0ebf7; color: var(--accent); }
+nav a span, .section-no { color: var(--accent); font-weight: 650;
+  font-variant-numeric: tabular-nums; flex: none; }
+main { min-width: 0; background: var(--paper); border: 1px solid var(--line);
+  border-radius: 12px; overflow: clip; }
+.doc-header { background: var(--soft); padding: 32px clamp(22px,4.1vw,59px) 31px; border-bottom: 1px solid var(--line); }
+.kicker { color: var(--accent); font-weight: 650; font-size: 14px; margin: 0 0 9px; }
+h1 { font-size: clamp(27px,4.4vw,43px); line-height: 1.2; letter-spacing: -.03em; margin: 0; }
+.meta { color: var(--muted); margin: 10px 0 0; font-size: 14px; }
+.content { padding: 24px clamp(22px,4.1vw,59px) 38px; }
+p { margin: 0 0 13px; }
+.content > p:first-child { font-size: 17px; margin: 0 0 24px; }
+section+section { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 23px; }
+section:target h2 .section-no { background: var(--soft); }
+section h2 { font-size: 23px; line-height: 1.35; margin: 0 0 13px; display:flex; gap: 9px; align-items: baseline; }
+.section-no { border-radius: 5px; padding: 1px 3px; margin-left: -3px; }
+section h3 { font-size: 17px; line-height: 1.45; margin: 17px 0 7px; }
+section h3 span { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; padding-right: 7px; }
+.table-scroll { overflow-x: auto; margin: 0 0 15px; border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 550px; font-size: 14px; line-height: 1.61; }
+thead { background: #eaf1f8; }
+tr + tr, tbody tr:first-child { border-top: 1px solid var(--line); }
+th,td { padding: 10px 11px; text-align: left; vertical-align: top; }
+thead th { color: #263f57; }
+tbody th { font-weight: 650; }
+tbody tr:nth-child(even) { background: #f7f9fc; }
+table.cols-2 col:first-child { width: 23%; }
+table.cols-3 col:first-child { width: 19%; }
+table.cols-3 col:nth-child(2) { width: 40%; }
+table.cols-4 col:first-child { width: 13%; }
+table.cols-4 col:nth-child(2) { width: 26%; }
+table.cols-4 col:nth-child(3) { width: 25%; }
+.source { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media(max-width: 820px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 14px; padding: 16px 13px 28px; }
+  nav { position:static; padding: 5px 0; }
+  nav ol { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .doc-header, .content { padding-inline: 19px; }
+}
+@media print {
+  body { background:white; font-size:10.5pt; }
+  .layout { display:block; padding:0; margin:0; }
+  nav,.skip { display:none; }
+  main,.table-scroll { overflow:visible; border:0; }
+  .doc-header,.content { padding:0; background:none; }
+  .doc-header { margin-bottom:14pt; }
+  section { margin-top: 12pt!important; padding-top:10pt!important; }
+  section h2,section h3 { break-after:avoid; }
+  table { min-width:0; font-size:9pt; }
+  thead { display:table-header-group; }
+  tr { break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#document">跳至正文</a>
+<div class="layout">
+<nav aria-labelledby="toc-title"><h2 id="toc-title">目录</h2><ol><li><a href="#section-01"><span>01</span>页面入口与三栏布局</a></li>
+<li><a href="#section-02"><span>02</span>CRF 状态与操作矩阵</a></li>
+<li><a href="#section-03"><span>03</span>录入、保存与已提交字段修改</a></li>
+<li><a href="#section-04"><span>04</span>字段 AI 预填与溯源</a></li>
+<li><a href="#section-05"><span>05</span>资料列表、来源与状态</a></li>
+<li><a href="#section-06"><span>06</span>上传与引用已有资料</a></li>
+<li><a href="#section-07"><span>07</span>资料关联、解除、更换和删除</a></li>
+<li><a href="#section-08"><span>08</span>字段质疑与工作台同步</a></li>
+<li><a href="#section-09"><span>09</span>Demo 边界与需确认规则</a></li>
+<li><a href="#section-10"><span>10</span>验收场景</a></li></ol></nav>
+<main id="document">
+<header class="doc-header"><p class="kicker">试验参与者详情 · Pad 端 CRF 数据录入</p><h1>访视数据模块需求文档</h1><p class="meta">版本 V1.0　｜　2026-12-17</p></header>
+<div class="content">
+<p>本模块用于在同一次访视内找到 CRF、录入或修订字段、查看与关联源资料，并同步处理字段质疑。本文以当前 Demo 和已确认的交互为基线。设计规则与 Demo 表现不一致时，以第 09 节的差异说明为准；验收时应区分已演示的交互与需要补齐的能力。</p>
+<section aria-labelledby="heading-01" id="section-01"><h2 id="heading-01"><span class="section-no">01</span>页面入口与三栏布局</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="页面入口与三栏布局对照表"><table class="cols-3"><colgroup><col><col><col></colgroup><thead><tr><th scope="col">位置</th><th scope="col">内容与交互</th><th scope="col">反馈与约束</th></tr></thead><tbody><tr><th scope="row">入口</th><td>试验参与者 → 参与者详情 →「访视数据」。也可在「访视总览」的 CRF 表点「查看」，或经工作台质疑的「源数据」进入。</td><td>带入参与者、目标访视及 CRF；从「查看」进入时选中对应表单。</td></tr><tr><th scope="row">左栏：访视与 CRF</th><td>访视为可折叠分组。展开箭头向下，收起向右。访视名过长用省略号，保留完整名称提示；不显示 2/4 一类进度。每个 CRF 名称前为状态图标，名称后无状态圆点；有待回复质疑时右侧显示质疑图标和字段数量。</td><td>点击 CRF 后高亮当前项，中、右栏同步切换。「添加访视」打开现有访视激活弹窗，选择可激活访视并保存；无可激活项时显示提示。</td></tr><tr><th scope="row">左栏：搜索与筛选</th><td>状态下拉与访视 / CRF 搜索合为一条。状态默认「全部」，可与关键词叠加；访视名或 CRF 名命中后再按状态筛选。</td><td>下拉紧凑，优先给搜索框留空间；筛选后展开命中访视，无结果提示「暂无匹配的 CRF」。</td></tr><tr><th scope="row">中栏：CRF 表单</th><td>表头显示「CRF：表单名称」、访视名及普通灰色状态文字；中部显示字段、必填星号、可用的溯源或质疑入口；底部仅在未提交可编辑时显示「保存草稿」「提交数据」。</td><td>字段值、按钮、溯源与质疑按当前 CRF 回显。「无需录入」隐藏右侧资料区域，中栏占满剩余空间。</td></tr><tr><th scope="row">右栏：预览与缩略图</th><td>保持现有预览区与最右纵向缩略图栏；当前已关联的资料和上传入口直接平铺，其他两组见第 05 节。</td><td>空访视资料区可显示大上传入口；有缩略图栏时使用栏内小上传入口。两种上传入口不同时显示；无选中资料时显示「选择右侧资料查看」。</td></tr></tbody></table></div>
+<p><strong>三个范围。</strong>「当前 CRF」决定字段、直接上传目标和字段溯源；「当前访视」决定批量处理范围和共享资料；「关联全病程已有数据」是独立的来源选择能力，不会将右侧列表变成跨访视资料库。</p>
+</section>
+<section aria-labelledby="heading-02" id="section-02"><h2 id="heading-02"><span class="section-no">02</span>CRF 状态与操作矩阵</h2>
+<p>下列七项是统一录入状态，筛选项「全部」不是状态。「已提交」是规则中的统称，通常指已录入、已SDV、已电子签名；已冻结单列执行只读规则。状态与质疑、OCR、资料关联互相独立。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="CRF 状态与操作矩阵对照表"><table class="cols-4"><colgroup><col><col><col><col></colgroup><thead><tr><th scope="col">状态</th><th scope="col">定义与中栏展示</th><th scope="col">表单操作</th><th scope="col">右侧资料操作</th></tr></thead><tbody><tr><th scope="row">未录入</th><td>初始空白表，未保存草稿、未提交。</td><td>可录入、保存草稿和提交。</td><td>可上传并关联当前 CRF、引用已有数据、预览、建立或解除关联；允许使用 AI 辅助。</td></tr><tr><th scope="row">无需录入</th><td>此 CRF 不要求录入；灰字状态，表单只读。</td><td>无草稿、提交或字段修改入口。</td><td>隐藏整个资料区域，不作为资料关联目标。</td></tr><tr><th scope="row">已暂存</th><td>草稿已保存但未提交，回显已填内容及空缺必填提示。</td><td>可继续编辑、再次保存草稿或提交。</td><td>与未录入相同；存在多来源候选时可人工确认。</td></tr><tr><th scope="row">已录入</th><td>数据已提交，回显已提交数据，无草稿和再次提交按钮。</td><td>可查看、溯源；可按字段发起带原因的修改；有质疑时可回复。</td><td>上传入口为「补充」；可预览、增加关联。新加资料不触发 OCR 预填；已关联到该表的资料不可快捷解除、更换或删除。</td></tr><tr><th scope="row">已SDV</th><td>已录入后的源数据核查状态，继续回显已提交值。</td><td>同已录入；字段修改对核查状态的影响见第 09 节。</td><td>同已录入。</td></tr><tr><th scope="row">已电子签名</th><td>已录入后的电子签名状态，继续回显已提交值。</td><td>同已录入；字段修改对签名效力的影响见第 09 节。</td><td>同已录入。</td></tr><tr><th scope="row">已冻结</th><td>表单进入只读保护，仍可查看数据和已有溯源。</td><td>不可录入、修订或改源；待回复质疑属于独立流程，不改写字段。</td><td>当前 CRF 隐藏「上传 / 补充」和「引用数据」；不允许增减其关联，也不可更换或删除其已关联文件；有资料则可预览。</td></tr></tbody></table></div>
+<p><strong>状态变化。</strong> 未录入可直接提交为已录入，也可先保存为已暂存；已暂存再次保存仍为已暂存，提交后为已录入。单独上传或关联资料不会把表单标成已录入。无需录入、SDV、电子签名、冻结在本页面消费并展示，本期不在本页面定义这些状态的发起、审批和解除流程。</p>
+<p><strong>访视总览联动。</strong> CRF 表的「录入状态」沿用上述七项，用普通灰字显示；有待回复质疑时在状态后显示同款徽标及数量。支持执行状态、录入状态、表单名联筛和重置。执行状态与录入状态独立。「数据录入」进度分子按已暂存、已录入、已SDV、已电子签名、已冻结汇总，分母为该访视全部 CRF；例如筛选期为 3/4，不使用访视执行的统计口径。</p>
+</section>
+<section aria-labelledby="heading-03" id="section-03"><h2 id="heading-03"><span class="section-no">03</span>录入、保存与已提交字段修改</h2>
+<h3><span>03.1</span>手工录入与保存草稿</h3>
+<p>未录入或已暂存时直接填写输入框、单选等控件。点击「保存草稿」允许必填项留空。成功后状态为已暂存，提示已保存，并用浅黄色 #FFFAF4 高亮空白的必填控件；不把标题或整行染黄。回到草稿时保留提示，重新填写该项后立即去掉高亮，再次保存时重新计算空缺。</p>
+<p>点击「提交数据」校验当前 CRF 必填项；缺失时不提交，文本字段定位至首个空缺，单选等给出对应提示。校验通过并保存后更新为已录入，左栏状态图标同步，底部按钮隐藏，提示「数据已提交」。保存失败提示重试，保持原状态与当前输入。切换 CRF 时 Demo 保留本页会话内的编辑；跨刷新恢复以已保存记录为准。</p>
+<h3><span>03.2</span>带原因修改已提交字段</h3>
+<p>已录入、已SDV、已电子签名的字段默认只读显示。点击或键盘聚焦某个字段时，该字段进入编辑，立即在下方展开两组单选：「修改原因」可选补充录入、录入错误、质疑修改；「是否变更源数据」选是或否。无需点击额外编辑按钮。</p>
+<p>两组填完后允许保存，即使字段值未改动也可提交此次修改。必填项清空后失焦恢复原值，不允许保存空的必填项；选填项可清空。选「是」时必须上传新源文件，选项旁显示小缩略图（PDF 显示文件标识），点缩略图可放大。改选「否」不采用该临时文件；保存按钮随选择和文件校验结果更新。</p>
+<p>点击「保存修改」成功后提示「修改已保存」，收起编辑区并回显新值；若变更源文件，该字段的「溯源」改指新文件，并预览新来源，其他字段的溯源不变。记录字段、前后值、原因、是否变更源数据、操作人及时间。取消或切换 CRF 时，放弃尚未保存的字段修改。文件上传或保存失败保留编辑入口并给出错误提示，可重试。</p>
+</section>
+<section aria-labelledby="heading-04" id="section-04"><h2 id="heading-04"><span class="section-no">04</span>字段 AI 预填与溯源</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="字段 AI 预填与溯源对照表"><table class="cols-3"><colgroup><col><col><col></colgroup><thead><tr><th scope="col">场景</th><th scope="col">界面和用户操作</th><th scope="col">保存或回显</th></tr></thead><tbody><tr><th scope="row">有一个明确来源</th><td>未提交的 CRF 可采用识别到的字段值。字段标签右侧显示「溯源」；点击切换右侧对应文件，高亮定位原文区域。</td><td>字段值与来源对应保存。已提交、已冻结仍可查看已有来源；单纯新增补充资料不会产生字段溯源。</td></tr><tr><th scope="row">多份资料识别出冲突值</th><td>仅在未提交时出现。如「肿瘤大小」同时识别为 2.5 cm、3.0 cm，字段暂留空，只显示橙色「2个来源待确认」，不同时显示「溯源」。点击打开「选择数据值」气泡，候选默认为未选，确认按钮禁用。</td><td>点击「查看来源」只切换预览并框选，不选择、不写值；选中一个候选并点「确认」才填入该值，关闭气泡并切换成「溯源」，提示已采用该值。</td></tr><tr><th scope="row">改为人工录入</th><td>在待确认时直接录入字段，或手工覆盖已确认的候选值。</td><td>按人工录入处理，清掉该候选的待确认状态与对应溯源入口；不删除资料本身。必填缺项提示按字段值即时更新。</td></tr></tbody></table></div>
+<p>气泡宽度随短内容收缩，设最大宽度（当前为 320 px，窄屏随视口收缩），超过的候选文字以省略号显示，保留「查看来源」和确认按钮。Demo 示例：第1周期第15天（C1D15）→ CT检查 → 肿瘤大小，两种候选来自同访视的两份影像报告。</p>
+<p><strong>解除关联后的字段处理。</strong> 只处理该文件为目标 CRF 提供的 AI 预填字段。将当前字段值逐一与该文件的原预填值比较：一致则移除该来源并清空该值；不一致说明已经修改，保留当前值，仅解除关联与对应来源引用。其他文件提供的字段和手工录入值不应清除。若该文件仍关联其他 CRF，其他 CRF 不受影响。</p>
+</section>
+<section aria-labelledby="heading-05" id="section-05"><h2 id="heading-05"><span class="section-no">05</span>资料列表、来源与状态</h2>
+<h3><span>05.1</span>分组与预览</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="资料列表、来源与状态对照表"><table class="cols-3"><colgroup><col><col><col></colgroup><thead><tr><th scope="col">展示位置</th><th scope="col">收录规则</th><th scope="col">交互与反馈</th></tr></thead><tbody><tr><th scope="row">上方平铺区</th><td>关联到当前 CRF 的已上传资料。即使同时关联其他 CRF，也只出现在上方一次。</td><td>无「当前关联」分组标题。上传 / 补充小卡片在缩略图前，作用目标始终是当前 CRF。</td></tr><tr><th scope="row">分隔线下「未关联」</th><td>当前访视内未关联任何 CRF 的资料，包括匹配不到、识别失败且未关联、人工取消全部关联的资料。</td><td>同访视各 CRF 共享。组内有资料时显示，默认收起，标题无计数。</td></tr><tr><th scope="row">分隔线下「其他已关联」</th><td>当前访视内已关联至少一个其他 CRF、但未关联当前 CRF 的资料。</td><td>有资料时显示，默认收起，标题无计数。可展开检查误关联并重新调整。直接上传后已绑定其他 CRF、OCR 尚未结束的资料在此按普通缩略图显示，可预览。</td></tr></tbody></table></div>
+<p>下方两组均为空时不显示分隔线；不增设右侧筛选或独立资料库。点击缩略图即预览，当前项高亮；同一 CRF 内预览与列表刷新时保留已展开的分组。切换 CRF 后按新表重新归组，下方默认收起。前后翻阅使用已展开的缩略图范围；图片可缩放、旋转；PDF 可预览；表单类资料回显内容。「来源」仅有直接上传、表单、关联全病程已有数据三类；表单来源显示原表单实际名称，有对应来源页时可点击跳转，不写死为「表单」或「演示资料」。</p>
+<h3><span>05.2</span>处理状态与可操作项</h3>
+<p>「上传 / 识别状态」与「关联状态」分开判断。文件是否能预览取决于是否上传成功并进入列表；是否能关联、解除、更换或删除，取决于已有归属、处理状态及目标 CRF 状态。</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="资料列表、来源与状态对照表"><table class="cols-3"><colgroup><col><col><col></colgroup><thead><tr><th scope="col">资料状态</th><th scope="col">缩略图和预览</th><th scope="col">可操作项及结果</th></tr></thead><tbody><tr><th scope="row">上传中</th><td>不进缩略图栏，不显示单份上传百分比。批量进度仅在访视图标和气泡。</td><td>后台可继续录入或切换 CRF；同访视有批处理时不启动第二个批次。</td></tr><tr><th scope="row">上传失败</th><td>不进缩略图。直接上传在结果提示里报失败；批量在气泡中给出失败数量。</td><td>直接上传重新选文件；批量点「重新处理失败资料」，必要时重新选择有效文件。</td></tr><tr><th scope="row">上传成功、识别中</th><td>当前 CRF 中用半透明蒙层和 Loading 显示「识别中」。重试中的未关联资料也可显示识别中。「其他已关联」不显示这层状态。访视批次的新资料在批次结果发布前不出现。</td><td>已可见的文件可直接预览。识别中的资料不显示常规关联数量入口；在已提交且尚未关联的当前 CRF 中仍可作为补充建立关联，正在进行的 OCR 不重启，完成后保留新增关联。</td></tr><tr><th scope="row">识别成功、已关联</th><td>正常缩略图，无额外标签；按 CRF 归属进入上方平铺区或「其他已关联」。</td><td>预览、查看所属 CRF；按权限关联其他 CRF、解除草稿关联或更换。已关联文件不提供删除。</td></tr><tr><th scope="row">识别成功、未匹配</th><td>进入「未关联」，不另加「未匹配」标签。</td><td>可预览、人工关联、删除；增加关联后立即重分组。</td></tr><tr><th scope="row">识别失败</th><td>已上传的文件仍可预览。有归属则留在对应位置，无归属进「未关联」。缩略图右上角红色图标 #F54343，无重试文案。选中后在预览顶部显示「内容识别失败，请重新识别」及按钮。</td><td>可重新识别、按权限手动关联；无任何关联时支持删除。点重试后在原位置显示识别中，保持顺序；结果更新后按新的归属重分组。失去原选中文件可见性时，回到当前可预览的第一份资料。</td></tr><tr><th scope="row">已提交表单补充资料</th><td>正常预览，直接归属目标 CRF；上传后不新增识别中状态。</td><td>只补充资料，不触发 OCR 预填，不改字段值，不自动绑定为某个字段的溯源文件。</td></tr></tbody></table></div>
+</section>
+<section aria-labelledby="heading-06" id="section-06"><h2 id="heading-06"><span class="section-no">06</span>上传与引用已有资料</h2>
+<h3><span>06.1</span>当前 CRF 直接上传</h3>
+<p>从右侧大上传入口或小上传卡片进入系统文件选择，也可拖入资料。支持多选 JPG / JPEG / PNG / PDF，单份非空且小于 5 MB。上传成功后已关联当前 CRF，不由 AI 决定目标表单。未录入、已暂存可后台识别；已录入、已SDV、已电子签名显示「补充」，上传完成即进入关联列表；无需录入和已冻结不提供此入口。</p>
+<h3><span>06.2</span>访视批量上传</h3>
+<p>访视名右侧图标提供「上传资料」「关联已有资料」两项。若该访视没有未录入或已暂存 CRF，隐藏新建批量入口；进行中或有未读批次结果时仍可看进度和结果。点「上传资料」打开本地多选窗口，批次在该访视内尝试识别并匹配到一个或多个符合条件的 CRF。</p>
+<p>处理期间图标显示忙碌状态。打开气泡可看到「正在上传 X/N」「AI 识别匹配中 Y/N」。不在访视名下方常驻进度条或待关联提示，不使用全局加载遮罩。批次结果发布前，新资料不进缩略图栏；用户可照常切换 CRF、录入和查看已有资料。</p>
+<p>批次结束显示已关联、待关联、失败数量。全部匹配成功时提示结果，不新增待关联组。部分未匹配或失败时，可在结果气泡使用「查看待关联资料」「重新处理失败资料」等对应入口；查看时展开并定位右侧「未关联」，必要时打开该访视可显示资料的 CRF。批次完成不自动切换当前 CRF 或预览。直接上传用短提示；当前 Demo 批量结果主要由图标和结果气泡承载。</p>
+<h3><span>06.3</span>关联已有资料</h3>
+<p>可从访视气泡选「关联已有资料」，或从右侧链形「引用数据」进入同一个选择弹窗。弹窗显示当前访视，含「推荐资料」「全部已有资料」两个页签。推荐参考访视时间窗与资料类型；筛选期参考入组日期。全部已有资料可按日期区间、资料分类筛选。资料卡片可选中、多选、预览和取消选择。</p>
+<p>确认后将选中资料纳入适用的关联范围，回到录入页，反馈引用条数，并允许预览。未提交的 CRF 允许解析并填充空白字段，不覆盖已有值；已提交的 CRF 按纯补充关联处理，不读写字段。访视入口当前复用的弹窗路径与目标见第 09 节。</p>
+</section>
+<section aria-labelledby="heading-07" id="section-07"><h2 id="heading-07"><span class="section-no">07</span>资料关联、解除、更换和删除</h2>
+<h3><span>07.1</span>调整归属</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="资料关联、解除、更换和删除对照表"><table class="cols-3"><colgroup><col><col><col></colgroup><thead><tr><th scope="col">操作</th><th scope="col">入口与确认</th><th scope="col">结果与保护规则</th></tr></thead><tbody><tr><th scope="row">关联当前 CRF</th><td>从「未关联」或「其他已关联」选中资料，点击「关联当前 CRF」。确认弹窗显示文件名与目标 CRF；点击「确认关联」才保存。</td><td>保留原有归属，新增当前 CRF；缩略图移动至上方并保持可预览，提示「已关联到当前 CRF」。已提交表单只做关联；已冻结、无需录入不可添加。取消或关闭不改动。</td></tr><tr><th scope="row">解除当前 CRF 关联</th><td>选择当前已关联文件，未录入、已暂存时显示快捷解除。弹窗明确说明资料本身保留，点击「确认解除」才生效。</td><td>对目标 CRF 执行第 04 节的预填值比对规则。无其他关联则移入「未关联」，否则移入「其他已关联」。提示「已解除与当前 CRF 的关联」。已提交、已冻结的关联不允许解除。</td></tr><tr><th scope="row">查看或修改多项关联</th><td>点击预览头部「已关联 N 个 CRF」打开气泡，数量与列表使用同一口径；点击名称可跳到对应 CRF。未关联时可由「未关联CRF」进入修改弹窗。</td><td>勾选 CRF → 保存 → 确认。可新增到已提交的 CRF，既有提交关联锁定，冻结与无需录入不可新加。仅变动提交态归属时不重新识别；涉及未提交关联调整时，可按弹窗提示进行识别。更新后重分组并反馈，失败可重试。</td></tr></tbody></table></div>
+<h3><span>07.2</span>更换与删除</h3>
+<p><strong>更换文件。</strong> 文件仅关联到未提交 CRF 时可更换。弹窗选择或拖入一份合规文件并填写变更原因，确认后回显新文件，保留 CRF 关联和更换记录，清掉旧图的位置框，提示「文件已替换，关联关系及变更原因已保留」。文件只要关联任何已提交或已冻结的 CRF，就不支持通用更换；已提交字段要换自己的源文件，走第 03 节的字段修改。</p>
+<p><strong>删除文件。</strong> 无任何 CRF 关联的资料支持删除，包括未匹配和未关联的识别失败资料。点击「删除」后弹窗提示不可恢复，确认后移除缩略图并更新分组；如删除的是当前预览，则回到可用资料或空态。取消和失败时不移除原件。如确认前后出现新的 CRF 关联，应阻止删除并提示原因。已关联文件只可按条件更换或先解除关联，不直接删除。</p>
+</section>
+<section aria-labelledby="heading-08" id="section-08"><h2 id="heading-08"><span class="section-no">08</span>字段质疑与工作台同步</h2>
+<p>只在已提交表单且实际存在待回复质疑时显示标识。CRF 左侧徽标和访视总览表的徽标按「有待回复质疑的不同字段数」统计，不把同一字段的多条质疑重复计入；工作台按质疑记录统计。已回复记录不再计入待回复。当前 Demo 可从字段旁的质疑图标进入回复，左侧徽标与实际入口的待校对项见第 09 节。</p>
+<p>复用工作台「回复质疑」弹窗。顶部灰底紧凑呈现参与者编号、访视、质疑来自、Query 相关变量、质疑描述和源数据链接；链接跳到参与者详情的对应访视、CRF。回复区包含必选「回复措施」：数据已修改、无需处理、无法回复；备注选填，选择提示使用灰字。</p>
+<p>保存成功后关闭弹窗，更新该字段和 CRF 的待回复标识、统计；同一质疑在工作台从「待回复」移入「已回复」。如还有其他待回复质疑则对应图标和数量保留。工作台操作记录可追溯发起和回复 / 关闭信息，包括处理人、时间、措施和备注。取消或保存失败不改状态。选择「数据已修改」只记录回复措施，不能代替实际字段修改。</p>
+</section>
+<section aria-labelledby="heading-09" id="section-09"><h2 id="heading-09"><span class="section-no">09</span>Demo 边界与需确认规则</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Demo 边界与需确认规则对照表"><table class="cols-2"><colgroup><col><col></colgroup><thead><tr><th scope="col">事项</th><th scope="col">当前表现与后续验收</th></tr></thead><tbody><tr><th scope="row">访视批量匹配</th><td>Demo 的图像 OCR、PDF 文本提取和基于关键词的匹配可演示资料归组；代码可能识别出任意访视内 CRF。验收时需按目标状态限制自动处理范围，已提交 CRF 只能纯补充关联；正式匹配策略、置信度及重试策略需另定。</td></tr><tr><th scope="row">从访视引用已有资料</th><td>现有入口会打开首个可录入 CRF，并复用同一个选择弹窗；尚未证明一次选择后能在访视级为多个 CRF 分配。若需要真正批量分配，需明确自动匹配、手工选目标及结果反馈。</td></tr><tr><th scope="row">右侧引用已有数据的已提交分支</th><td>「未关联 / 其他已关联 → 关联当前 CRF」已按纯关联处理；右侧链形入口仍复用「确认关联并解析」的旧流程，需补齐已提交态文案和禁止预填的校验。</td></tr><tr><th scope="row">字段 AI 与来源</th><td>多来源交互、报告样例及部分字段预填为 Demo 样例；通用字段映射、相同值多来源的去重规则，以及各类源文件的页码和高亮定位能力，需正式定义。系统不能把文件关联当成字段溯源。</td></tr><tr><th scope="row">状态流转与保护</th><td>SDV、签名、冻结目前主要为状态示例。本模块需要确认已SDV或已签名字段修改后是否撤回原核查或签名，以及重核查、重签、冻结解冻的权限与流程。已冻结不应开放当前 CRF 的数据或关联改动。</td></tr><tr><th scope="row">质疑与统计</th><td>当前 Demo 字段旁图标打开回复，左侧徽标只显示字段数量；此前希望把操作放到左侧图标，需确认最终入口和同表多字段的选择方式。工作台记录数与 CRF 字段数口径不同，应以同一组质疑数据核对。</td></tr><tr><th scope="row">持久化与权限</th><td>当前使用浏览器本地记录和示例资料演示流程，不代表正式项目具备跨用户同步、权限服务或后台审计。正式环境需确定角色、持久化、冲突处理及审计的查看入口。</td></tr></tbody></table></div>
+</section>
+<section aria-labelledby="heading-10" id="section-10"><h2 id="heading-10"><span class="section-no">10</span>验收场景</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="验收场景对照表"><table class="cols-2"><colgroup><col><col></colgroup><thead><tr><th scope="col">场景</th><th scope="col">预期结果</th></tr></thead><tbody><tr><th scope="row">七种状态与总览</th><td>左侧筛选、CRF 图标、中栏灰字、访视总览状态一致；无需录入隐藏资料区，冻结不显示新增入口；筛选期录入进度示例为 3/4。</td></tr><tr><th scope="row">草稿缺项与提交</th><td>缺必填仍可存草稿，空缺控件显示 #FFFAF4，填入即消失。缺必填提交被拦截，补齐后切换为已录入。</td></tr><tr><th scope="row">已提交字段修改</th><td>聚焦即展开原因和是否改源；不改原值也可保存原因。必填清空失焦还原；上传新源的小缩略图可放大，保存后仅该字段溯源更新。</td></tr><tr><th scope="row">多来源冲突</th><td>确认前仅见橙色提示，无溯源；查看来源只切预览。确认后填值并显示溯源，人工覆盖则清除对应溯源。</td></tr><tr><th scope="row">直接上传与批量处理</th><td>大入口与小入口不同时出现；直接上传归当前 CRF。批量进行中可切换录入，未结束不展示新缩略图，结束反馈结果且不抢占当前预览。</td></tr><tr><th scope="row">同访视资料分组</th><td>当前关联平铺；另两组有内容才显示、不计数、默认收起。多关联文件只显示一次；切换 CRF 重算分组。其他已关联中的识别中资料按正常缩略图预览。</td></tr><tr><th scope="row">失败与重试</th><td>上传失败无缩略图；识别失败红图标在右上角，选中后顶部提示重试。重试原位进入识别中，不重排。</td></tr><tr><th scope="row">已提交补充关联</th><td>两个下方分组均可选资料并二次确认关联；取消不生效；确认后上移到当前关联区，保留其他原关联，不启动 OCR、不改字段。若原 OCR 尚在运行，结果落地后新关联仍保留。</td></tr><tr><th scope="row">解除、更换、删除</th><td>解除有确认，只清除与该来源预填值一致的字段；任何已提交关联保护文件免被更换或删除；未关联可二次确认删除。</td></tr><tr><th scope="row">回复质疑</th><td>取消无变化；保存后详情、访视总览和工作台的对应待回复数据更新，记录进入已回复。</td></tr></tbody></table></div>
+<p class="source">依据：当前「试验参与者详情 → 访视数据」Demo 与本轮已确认的交互。代码核对范围：全病程中的 participant.html、participant-data-layout.js、data-entry.js、visit-materials.js、visit-document-text.js、participant-detail.js 与 workbench-queries.js。</p>
+</section>
+</div>
+</main>
+</div>
+</body>
+</html>

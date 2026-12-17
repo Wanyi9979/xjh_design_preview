@@ -1,0 +1,1 @@
+Offline recognition uses Tesseract.js-core (Tesseract / Leptonica), the chi_sim model from @tesseract.js-data/chi_sim (tessdata_best, integer), and Mozilla PDF.js. Bundles are loaded on demand; PDFs and images stay in the browser. See accompanying license files.

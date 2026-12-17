@@ -97,8 +97,7 @@ html[data-workbench-style=figma] .wb1-task-summary .wb1-stat-art .wb1-stat-sprit
   left:var(--task-icon-inner-left,0); top:0; object-fit:cover;
 }
 .wb1-task-card[data-wb1-summary=issue] { --task-icon-width:349px; --task-icon-height:116px; --task-icon-left:-10px; --task-icon-top:-32px; }
-.wb1-task-card[data-wb1-summary=execution] { --task-icon-width:329px; --task-icon-height:110px; --task-icon-left:-58.66px; --task-icon-top:-27px; }
-.wb1-task-card[data-wb1-summary=execution-overdue] { --task-icon-width:335px; --task-icon-height:112px; --task-icon-left:-113.33px; --task-icon-top:-30px; --task-icon-inner-width:100.3%; --task-icon-inner-left:-.15%; }
+.wb-summary-execution { --task-icon-width:329px; --task-icon-height:110px; --task-icon-left:-58.66px; --task-icon-top:-27px; }
 .wb1-task-card[data-wb1-summary=followup] { --task-icon-width:341px; --task-icon-height:114px; --task-icon-left:-169px; --task-icon-top:-31px; --task-icon-inner-width:100.3%; --task-icon-inner-left:-.15%; }
 .wb1-task-card[data-wb1-summary=appointment] { --task-icon-width:335px; --task-icon-height:112px; --task-icon-left:-218.66px; --task-icon-top:-29px; --task-icon-inner-width:100.3%; --task-icon-inner-left:-.15%; }
 .wb1-task-card[data-wb1-summary=processing] { --task-icon-width:335px; --task-icon-height:112px; --task-icon-left:-273.33px; --task-icon-top:-29px; --task-icon-inner-width:100.3%; --task-icon-inner-left:-.15%; }
@@ -139,3 +138,51 @@ html[data-workbench-style=figma] .wb-overview-today .wb-today-heading h2::before
 .wb-overview-today .wb-today-table{table-layout:auto;}
 .wb-overview-today .wb-today-table .wb-today-trial{white-space:nowrap;}
 html[data-workbench-style=figma] .wb-overview-today .wb-today-table .wb1-date-window>small{white-space:nowrap;color:var(--text-muted)!important;}
+
+.wb-summary-execution .wb-summary-totals {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wb-summary-total, .wb-summary-overdue {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.wb-summary-total::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.wb-summary-total:focus-visible::after, .wb-summary-overdue:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 1px;
+}
+.wb-summary-execution .wb-summary-totals > .wb-summary-overdue {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #fff1df;
+  color: #eb8500;
+  font: 400 12px/18px Inter, sans-serif;
+  white-space: nowrap;
+}
+.wb-summary-execution .wb-summary-totals > .wb-summary-overdue:hover { background: #ffebce; }
+html[data-workbench-style=figma] .wb-summary-queries { cursor: default; }
+/* Reuse the former overdue card's sprite crop. */
+.wb-summary-queries {
+  --task-icon-width: 335px;
+  --task-icon-height: 112px;
+  --task-icon-left: -113.33px;
+  --task-icon-top: -30px;
+  --task-icon-inner-width: 100.3%;
+  --task-icon-inner-left: -.15%;
+}

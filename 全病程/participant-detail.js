@@ -11,6 +11,7 @@
   const participantStatus = params.get('status') || document.getElementById('person-status')?.textContent || '已入组';
 
   params.set('project', params.get('project') || 'CT-2026-001');
+  const crfCatalog = window.participantCrfCatalog;
   const crfView = document.getElementById('data-entry-workspace');
   document.getElementById('visit-one-workspace')?.remove();
   if (crfView) crfView.setAttribute('aria-label', '访视数据（CRF）');
@@ -57,7 +58,7 @@
   journeyView.innerHTML = `<aside class="profile-cycle-nav"><div class="profile-section-heading"><h3>访视周期</h3><span>${journeys.length} 次</span></div><div data-profile-cycles></div></aside>
     <div class="profile-visit-content"><section class="profile-info-section profile-visit-card"><div class="profile-card-heading"><h3>基本信息</h3></div><div class="profile-info-body" data-profile-summary></div></section>
       <section class="profile-crf-section profile-visit-card"><div class="profile-card-heading"><h3>访视数据</h3><span data-profile-crf-count hidden></span>
-        </div><div class="profile-crf-filters" role="group" aria-label="CRF表单筛选"><select data-crf-collection aria-label="执行状态"><option value="">执行状态</option><option value="pending">待完成</option><option value="done">已完成</option><option value="inactive">未开始</option></select><select data-crf-entry aria-label="录入状态"><option value="">录入状态</option><option value="pending">未完成</option><option value="done">已完成</option></select><input type="search" data-crf-search aria-label="搜索表单名称" placeholder="搜索表单名称"><button type="button" data-crf-reset>重置</button></div>
+        </div><div class="profile-crf-filters" role="group" aria-label="CRF表单筛选"><select data-crf-collection aria-label="执行状态"><option value="">执行状态</option><option value="pending">待完成</option><option value="done">已完成</option><option value="inactive">未开始</option></select><select data-crf-entry aria-label="录入状态"><option value="">录入状态</option>${crfCatalog.states.map(state=>`<option>${escape(state)}</option>`).join('')}</select><input type="search" data-crf-search aria-label="搜索表单名称" placeholder="搜索表单名称"><button type="button" data-crf-reset>重置</button></div>
         <div class="profile-crf-table-wrap"><table class="profile-crf-table"><thead><tr><th>CRF 表单</th><th>执行状态</th><th>录入状态</th><th>操作</th></tr></thead><tbody data-profile-crf-rows></tbody></table></div><nav class="directory-pagination profile-crf-pagination" aria-label="CRF列表分页" data-crf-pagination></nav>
       </section>
       <section class="profile-task-management profile-visit-card"><div class="profile-card-heading"><h3>任务管理</h3><div class="profile-task-switch" role="tablist" aria-label="任务管理类型"><button type="button" id="profile-collection-tab" role="tab" data-profile-task-view="collection" aria-selected="true" aria-controls="profile-collection-panel">采集任务 <span data-profile-task-count></span></button><button type="button" id="profile-followup-tab" role="tab" data-profile-task-view="followup" aria-selected="false" aria-controls="profile-followup-panel" tabindex="-1">跟进任务 <span data-profile-follow-count></span></button></div></div>
@@ -88,9 +89,7 @@
       const linked = online.filter(task => [task.formName, task.name].some(value => String(value || '').replace(/表单|表|\s/g, '') === name.replace(/表单|表|\s/g, '')));
       const handling=store.itemExecutionResults(visit)[name];
       const done = handling?.type ? handling.type==='done' : (!Object.keys(visit.itemResults||{}).length&&visit.partialHandling?.type!=='none'&&store.status(visit) === 'completed') || (visit.completedItems || []).includes(name) || record.state === '已完成' || linked.some(task => task.state === 'done');
-      const filled = (record.values || []).slice(0, 4).filter(value => value != null && String(value).trim() !== '').length;
-      const entryProgress = record.state === '已完成' ? 100 : Math.round(filled / 4 * 100);
-      return {name, cycle, done, record, linked, entryProgress, dataState: record.state || ((record.values || []).some(Boolean) ? '草稿' : '待录入')};
+      return {name, cycle, done, record, dataState: crfCatalog.displayState(record)};
     });
   }
   function renderCycleNav() {
@@ -142,14 +141,27 @@
     journeyView.querySelector('.profile-crf-section').style.setProperty('--profile-list-body-height', `${Math.max(180, Math.min(5, crfs.length) * 51)}px`);
     const filtered=crfs.filter(crf=>{
       const collection=crf.done?'done':store.status(visit)==='inactive'?'inactive':'pending';
-      const entry=crf.record.state==='已完成'?'done':'pending';
-      return (!crfCollectionFilter||collection===crfCollectionFilter)&&(!crfEntryFilter||entry===crfEntryFilter)&&(!crfQuery||crf.name.toLowerCase().includes(crfQuery));
+      return (!crfCollectionFilter||collection===crfCollectionFilter)&&(!crfEntryFilter||crf.dataState===crfEntryFilter)&&(!crfQuery||crf.name.toLowerCase().includes(crfQuery));
     });
     const pages = Math.max(1, Math.ceil(filtered.length / crfPageSize));
     crfPage = Math.min(crfPage, pages);
     const rows = filtered.slice((crfPage - 1) * crfPageSize, crfPage * crfPageSize);
     journeyView.querySelector('[data-crf-pagination]').innerHTML = `<span class="directory-page-total" aria-live="polite">共 ${filtered.length} 条</span><span class="profile-fixed-page-size">5 条/页</span><div class="directory-page-buttons"><button type="button" data-crf-page="${crfPage-1}" aria-label="CRF上一页" ${crfPage===1?'disabled':''}>‹</button>${Array.from({length:pages},(_,i)=>`<button type="button" data-crf-page="${i+1}" ${i+1===crfPage?'aria-current="page"':''}>${i+1}</button>`).join('')}<button type="button" data-crf-page="${crfPage+1}" aria-label="CRF下一页" ${crfPage===pages?'disabled':''}>›</button></div>`;
-    journeyView.querySelector('[data-profile-crf-rows]').innerHTML=rows.map(crf=>`<tr><td>${escape(crf.name)}</td><td><span class="profile-crf-state ${crf.done?'is-done':''}">${({done:'已完成',execute:'后续执行',followup:'持续跟进',none:'无需处理'})[store.itemExecutionResults(visit)[crf.name]?.type]||(crf.done?'已完成':store.status(visit)==='inactive'?'未开始':'待完成')}</span>${collectionDetails(visit,crf)}</td><td><span class="profile-crf-state ${crf.record.state==='已完成'?'is-done':''}">${crf.record.state==='已完成'?'已完成':'未完成'}</span></td><td><div class="profile-row-actions"><button type="button" data-profile-crf="${escape(crf.name)}">录入数据</button></div></td></tr>`).join('')||'<tr><td colspan="4" class="profile-empty"><div class="profile-list-empty"><img src="shared-assets/empty-list.png" width="174" height="133" alt=""><span>暂无匹配的 CRF 表单</span></div></td></tr>';
+    const executionLabels={done:'已完成',execute:'后续执行',followup:'持续跟进',none:'无需处理'};
+    const results=store.itemExecutionResults(visit);
+    const table=journeyView.querySelector('[data-profile-crf-rows]');
+    table.innerHTML=rows.map(crf=>{
+      const execution=executionLabels[results[crf.name]?.type]||
+        (crf.done?'已完成':store.status(visit)==='inactive'?'未开始':'待完成');
+      const count=crfCatalog.pendingQueryFields(crf.cycle,crf.name,crf.dataState).size;
+      const badge=count?crfCatalog.queryBadge(count).outerHTML:'';
+      return `<tr>
+        <td>${escape(crf.name)}</td>
+        <td><span class="profile-crf-state ${crf.done?'is-done':''}">${execution}</span>${collectionDetails(visit,crf)}</td>
+        <td><span class="profile-crf-state">${escape(crf.dataState)}</span>${badge}</td>
+        <td><div class="profile-row-actions"><button type="button" data-profile-crf="${escape(crf.name)}">查看</button></div></td>
+      </tr>`;
+    }).join('')||'<tr><td colspan="4" class="profile-empty"><div class="profile-list-empty"><img src="shared-assets/empty-list.png" width="174" height="133" alt=""><span>暂无匹配的 CRF 表单</span></div></td></tr>';
   }
   function progressRing(target,label,done,total){
     const percentage=total?Math.round(done/total*100):0;
@@ -159,7 +171,7 @@
     const original = journeys.find(v => v.id === selectedVisitId);
     if (!original) {journeyView.querySelector('[data-profile-summary]').innerHTML = '<p class="profile-empty">暂无访视周期</p>';return;}
     const visit = store.apply(original), state = store.status(visit), ongoing = ['activated','partial'].includes(state);
-    const crfs = visitCrfs(visit), completed=crfs.filter(crf=>crf.record.state==='已完成').length;
+    const crfs = visitCrfs(visit), completed=crfs.filter(crf=>['已暂存','已录入','已SDV','已电子签名','已冻结'].includes(crf.dataState)).length;
     const tasks=relatedTasks(visit),executionTasks=tasks.filter(task=>task.kind==='execute'),executed=executionTasks.filter(task=>task.state==='done').length;
     const period=store.windowStatus(visit,today), days=window.workbenchTaskPolicy.dayDifference(visit.windowEnd,today);
     const periodLabel={upcoming:'未到窗口',window:'窗口期内',overdue:`已超窗 ${days} 天`}[period];
@@ -250,6 +262,10 @@
     if (key === 'activate') {window.openParticipantAction?.('activate',directory.participants.find(p=>p.id===participantId&&p.study===params.get('project')),visit.id);return;}
     if (key === 'execute') window.workbenchTaskDialogs.executeVisit(item);
     else window.workbenchTaskDialogs.appointment(item, key);
+  });
+  window.addEventListener('participant-query-resolution', () => { if (!journeyView.hidden) renderCrfRows(); });
+  window.addEventListener('storage', event=>{
+    if(event.key?.startsWith('journey-v2-query-resolution:')&&!journeyView.hidden)renderCrfRows();
   });
   window.workbenchTaskDialogs.setRefresh(()=>{});
   window.addEventListener('crf-state-change',()=>{if(!journeyView.hidden){renderCycleNav();renderVisitSummary();}});

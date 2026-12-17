@@ -27,6 +27,7 @@
     const query = new URLSearchParams({ project, id, name, status: status || '', from: 'workbench', tab: 'participant-visits' });
     return `<a class="wb1-participant-link" href="participant.html?${escapeMarkup(query.toString())}">${escapeMarkup(name)}</a>`;
   }
+  window.workbenchParticipantNameLink = participantNameLink;
   const defaultVisitDates = {
     S001: '2026-10-25', S002: '2026-10-24', S003: '2026-10-25', S004: '2026-10-26', S006: '2026-10-27',
     S008: '2026-10-28', S009: '2026-10-27', S012: '2026-10-30', S013: '2026-10-22'
@@ -232,12 +233,12 @@
     document.querySelector('.wb1-task-card strong').textContent = taskCounts.draft;
   }
 
-  function createTaskPagination(container, tableWrap) {
+  function createTaskPagination(container, tableWrap, renderPage = renderRows) {
     let page = 1;
     let size = 5;
     let previousScope;
     function refresh(focusSelector) {
-      renderRows();
+      renderPage();
       tableWrap.scrollTop = 0;
       container.querySelector(focusSelector)?.focus({ preventScroll: true });
     }
@@ -269,6 +270,7 @@
     };
   }
 
+  window.createWorkbenchPagination = createTaskPagination;
   const paginateTasks = createTaskPagination(document.querySelector('[data-wb1-pagination]'), document.querySelector('.wb1-table-wrap'));
   const paginateToday = createTaskPagination(todayPanel.querySelector('[data-wb-today-pagination]'), todayPanel.querySelector('.wb-today-table-wrap'));
   function pageRows(rows) {
@@ -383,14 +385,14 @@
     const inCenter = (row, center) => !center || (row.hospital || centers.get(P.personKey(row))) === center;
     renderOverview(visitList, trialMatches, centerValue, centers);
     const dateMatches = row => !todayOnly || isTodayTask(activeMode, row);
-    const countBy = (rows, predicate) => P.count(rows.filter(row=>trialMatches(row.trial) && inCenter(row, centerValue) && predicate(row)));
-    document.querySelector('[data-wb1-summary=issue] strong').textContent=P.count(taskSets.draft.filter(row=>trialMatches(row[8])&&inCenter(row, centerValue)&&P.eligible(row,visitList)));
+    const countBy = (rows, predicate) => rows.filter(row => trialMatches(row.trial) && inCenter(row, centerValue) && predicate(row)).length;
+    document.querySelector('[data-wb1-summary=issue] strong').textContent=taskSets.draft.filter(row => trialMatches(row[8]) && inCenter(row, centerValue) && P.eligible(row, visitList)).length;
     document.querySelector('[data-wb1-summary=execution] strong').textContent=countBy(executionTasks,P.due);
-    document.querySelector('[data-wb1-summary=execution-overdue] strong').textContent=countBy(executionTasks,row=>row.scope==='overdue');
+    document.querySelector('[data-wb1-summary=execution-overdue]').textContent = `逾期 ${countBy(executionTasks, row => row.scope === 'overdue')}`;
     document.querySelector('[data-wb1-summary=processing] strong').textContent=countBy(processingTasks,row=>row.scope==='pending');
     document.querySelector('[data-wb1-summary=followup] strong').textContent=countBy(followupTasks,row=>row.scope==='pending');
     document.querySelector('[data-wb1-summary=appointment] strong').textContent=countBy(appointmentTasks,row=>!row.appointmentDate);
-    document.querySelectorAll('[data-wb1-summary]').forEach(button=>button.title=button.querySelector('.wb1-stat-label').textContent+'：按参与者去重统计（人）');
+    document.querySelectorAll('[data-wb1-summary]').forEach(button=>button.title = button.dataset.summaryTitle || button.querySelector('.wb1-stat-label').textContent);
     const list=window.workbenchListFilters?.state()||{project:projectFilter.value,center:centerValue};
     const localMatches = row => !window.workbenchListFilters || window.workbenchListFilters.matches(row, participantState(row));
     const matchesScope = row => {
@@ -421,6 +423,9 @@
     closeActionMenu();
     const keyword = participantSearch.value.trim().toLowerCase();
     if(activeMode==='appointment') {
+      window.workbenchListFilters?.setAppointmentVisits(appointmentTasks.filter(row =>
+        (!list.project || row.trial === list.project) && inCenter(row, list.center) && dateMatches(row)
+      ));
       tabs.forEach((tab,i)=>{tab.hidden=i>1;if(i<2)tab.textContent=(i===0?'待预约':'已预约')+'（'+appointmentTasks.filter(row=>matchesScope(row)&&dateMatches(row)&&Boolean(row.appointmentDate)===(i===1)).length+'）';});
       const rows=appointmentTasks.filter(row=>Boolean(row.appointmentDate)===(appointmentFilter==='booked')&&dateMatches(row)&&matchesScope(row)&&`${row.participantId}${row.participant}`.toLowerCase().includes(keyword));
       if(!rows.length)pageRows(rows);
@@ -787,7 +792,6 @@
       const label = { pending: '待完成', completed: '已完成', none: '无需处理' }[scope];
       tabs[index].textContent = `${label}（${followupTasks.filter(task => task.scope === scope).length}）`;
     });
-    document.querySelector('[data-wb1-summary="followup"] strong').textContent = new Set(followupTasks.filter(task => task.scope === 'pending').map(task => task.participantId)).size;
   }
 
   function saveAddedFollowups() {
