@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>工作台 · 临床研究</title>
   <link rel="stylesheet" href="app-shell.css">
-  <link rel="stylesheet" href="workbench-queries.css?v=query-info-card-7">
+  <link rel="stylesheet" href="workbench-queries.css?v=shared-query-dialog-1">
   <link rel="stylesheet" href="workbench.css?v=26">
 <script src="dialog-focus.js"></script><script src="required-fields.js?v=1"></script>
 <script src="demo-participant-identity.js?v=1"></script><script src="visit-protocols.js?v=demo-identity-1"></script>
@@ -40,7 +40,7 @@
                 </span>
               </span>
             </div>
-            <button class="wb1-task-card wb-summary-queries" type="button" data-query-open aria-label="打开质疑待回复"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">质疑待回复</span><strong data-query-pending-count>4</strong></span></button>
+            <button class="wb1-task-card wb-summary-queries" type="button" data-query-open aria-label="打开待处理质疑"><span class="wb1-stat-art" aria-hidden="true"><span class="wb1-stat-sprite"><img src="figma-workbench-assets/task-center-icons-v5.png" alt=""></span></span><span class="wb1-stat-copy"><span class="wb1-stat-label">待处理质疑</span><strong data-query-pending-count>4</strong></span></button>
           </div>
 
           <section class="wb1-panel wb1-task-panel" aria-label="任务处理" hidden>
@@ -69,8 +69,8 @@
           <section class="wb1-panel wb-query-panel" data-query-panel aria-label="质疑管理" hidden>
             <div class="wb-query-toolbar">
               <div class="wb1-task-tools wb-query-tabs" role="tablist" aria-label="质疑状态">
-                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="open" aria-selected="true">待回复（<span data-query-open-count></span>）</button>
-                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="resolved" aria-selected="false">已回复（<span data-query-resolved-count></span>）</button>
+                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="open" aria-selected="true">待处理（<span data-query-open-count></span>）</button>
+                <button type="button" class="wb1-task-tab" role="tab" data-query-tab="resolved" aria-selected="false">已处理（<span data-query-resolved-count></span>）</button>
               </div>
               <form class="wb-list-filters" data-query-filters aria-label="质疑列表筛选">
                 <div class="wb1-filter is-search is-wide"><svg class="wb1-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input type="search" data-query-search aria-label="参与者姓名缩写/编号" placeholder="参与者姓名缩写/编号"><button class="wb1-filter-clear" type="button" data-query-clear aria-label="清空参与者搜索" hidden>×</button></div>
@@ -85,30 +85,6 @@
               </form>
             </div>
             <div class="wb1-table-wrap wb-query-table-wrap"><table class="wb1-table wb-query-table"><thead data-query-head></thead><tbody data-query-body></tbody></table></div>
-            <dialog class="wb-task-operation wb-query-resolution" aria-labelledby="wb-query-resolution-title" data-query-resolution>
-              <form>
-                <header><h2 id="wb-query-resolution-title">回复质疑</h2><button type="button" data-dismiss aria-label="关闭弹窗">×</button></header>
-                <div class="wb-task-operation-body">
-                  <dl class="wb-query-facts" aria-label="质疑信息"></dl>
-                  <label>回复措施<select name="solution" required>
-                    <option value="">请选择回复措施</option>
-                    <option>数据已修改 DATA CHANGE</option>
-                    <option>无需处理 NO ACTION REQUIRED</option>
-                    <option>无法回复 UNRESOLVABLE</option>
-                  </select></label>
-                  <label>备注<textarea name="note" placeholder="请输入备注"></textarea></label>
-                  <p role="alert" hidden data-resolution-error></p>
-                </div>
-                <footer><button type="button" data-dismiss>取消</button><button type="submit" class="primary">保存</button></footer>
-              </form>
-            </dialog>
-            <dialog class="wb-task-operation" aria-labelledby="wb-query-history-title" data-query-history-dialog>
-              <form method="dialog">
-                <header><h2 id="wb-query-history-title">操作记录</h2><button aria-label="关闭弹窗">×</button></header>
-                <div class="wb-task-operation-body" data-query-events></div>
-                <footer><button>关闭</button></footer>
-              </form>
-            </dialog>
             <nav class="wb1-pagination" data-query-pagination aria-label="质疑列表分页"></nav>
           </section>
         </div>
@@ -278,5 +254,5 @@
 <script src="workbench-task-dialogs.js?v=fixed-visit-date-31"></script>
   <script src="workbench.js?v=query-participant-links-32"></script>
 <script src="workbench-context.js?v=calendar-task-count-1"></script><script src="global-participant-search.js?v=scope-reconciliation-3"></script>
-<script src="workbench-list-filters.js?v=appointment-visit-select-10"></script><script src="workbench-overview.js?v=query-drill-1"></script><script src="workbench-queries.js?v=query-reply-6"></script><script src="aggregate-navigation.js?v=platform-index-7"></script><script src="table-actions.js?v=1"></script></body>
+<script src="workbench-list-filters.js?v=appointment-visit-select-10"></script><script src="workbench-overview.js?v=query-handling-1"></script><script src="clinical-query-dialogs.js?v=2"></script><script src="workbench-queries.js?v=shared-query-dialog-2"></script><script src="aggregate-navigation.js?v=platform-index-7"></script><script src="table-actions.js?v=1"></script></body>
 </html>

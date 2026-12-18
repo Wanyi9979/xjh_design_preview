@@ -47,7 +47,7 @@
   }
   buttons.forEach(button=>button.addEventListener('click',()=>show(button.dataset.wb1Summary)));
   queryButton?.addEventListener('click',()=>{
-   lastButton=queryButton;title.textContent='质疑待回复';panel.hidden=true;queryPanel.hidden=false;
+   lastButton=queryButton;title.textContent=queryButton.querySelector('.wb1-stat-label').textContent;panel.hidden=true;queryPanel.hidden=false;
    layout.hidden=true;drill.hidden=false;updateLocation(title.textContent);writeURL('queries');
    try{sessionStorage.setItem('journey-v2-workbench-drill','queries');}catch{}
    title.focus({preventScroll:true});

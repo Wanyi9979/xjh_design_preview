@@ -290,7 +290,7 @@ html[data-clinical-module=research] .participant-task-action-menu .participant-d
 .profile-crf-section{height:calc(201px + var(--profile-list-body-height,255px))}
 html[data-clinical-module=research] .participant-task-controls>[data-task-add]{flex:none;margin-left:auto;padding:0 12px;height:32px;border:1px solid var(--brand-primary);border-radius:5px;background:var(--brand-primary);color:#fff;font-size:12px;white-space:nowrap;cursor:pointer}
 .participant-task-controls>[data-task-add][hidden]{display:none!important}
-@container visit-content (max-width:560px){.profile-crf-filters{flex-wrap:wrap}.profile-crf-filters input{flex:1}.profile-crf-section{height:calc(239px + var(--profile-list-body-height,255px))}}
+@container visit-content (max-width:620px){.profile-crf-filters{flex-wrap:wrap}.profile-crf-filters input{flex:1;min-width:125px}.profile-crf-section{height:calc(239px + var(--profile-list-body-height,255px))}}
 
 .profile-info-section .profile-visit-overview{padding-left:0}
 
@@ -352,3 +352,9 @@ html[data-clinical-module=research] .participant-task-controls>[data-task-add]{f
 @container visit-content (max-width:440px){
  .profile-info-body .profile-visit-overview .profile-visit-facts{grid-template-columns:1fr 1fr;gap:12px 20px}
 }
+
+.profile-info-body .profile-visit-title > div:first-child{flex-wrap:wrap}
+.profile-visit-query-summary{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;background:#fff2f0;color:#f04438;font-size:11px;font-weight:400;line-height:18px;white-space:nowrap}
+.profile-visit-query-summary[hidden]{display:none!important}
+.profile-visit-query-icon{position:relative;flex:none;width:12px;height:12px;overflow:hidden}
+.profile-visit-query-icon img{position:absolute;left:.128px;top:.165px;display:block}

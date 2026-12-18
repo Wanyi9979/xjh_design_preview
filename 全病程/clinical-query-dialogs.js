@@ -1,0 +1,137 @@
+(() => {
+  const storagePrefix = 'journey-v2-query-resolution:';
+  function storedResolution(row) {
+    if (!row?.queryId) return null;
+    try { return JSON.parse(localStorage.getItem(storagePrefix + row.queryId)); }
+    catch { return null; }
+  }
+  function resolvedQuery(row, record) {
+    const solution = record.solution === '无法回复 UNRESOLVABLE' ? '无法解决 UNRESOLVABLE' : record.solution;
+    return { ...row, state: 'resolved', solution, note: record.note || '-',
+      answerer: record.operator, answered: record.at, closer: record.operator, closed: record.at };
+  }
+  const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function getRows() {
+    const directory = window.clinicalParticipantDirectory.create();
+    // The demo directory has hospital names but does not assign center or CRF page numbers.
+    const demoCenterCodes = new Map([['第一医院', '001'], ['第二医院', '002'], ['肿瘤专科医院', '003']]);
+    const demoCrfPages = new Map([['筛选期:生命体征', '1'], ['筛选期:血常规', '2'],
+      ['第1周期第1天（C1D1）:生命体征', '1'], ['第1周期第1天（C1D1）:用药记录', '3']]);
+    return [
+      {queryId:'query-001',variable:'VS.SYSBP（收缩压）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'新增变量测试',description:'不为空',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-002',variable:'VS.TEMP（体温）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-003',variable:'LB.HB（血红蛋白）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'血常规',title:'HB',description:'HB缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:14',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-004',variable:'CM.CMTRT（用药名称）',state:'open',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-01 14:02:08',answerer:'-',answered:'-',closer:'-',closed:'-',days:'15',violation:'-',version:'1.19'},
+      {state:'resolved',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'新增变量测试',description:'不为空',solution:'数据已修改 DATA CHANGE',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'SYS',answered:'2026-12-11 18:06:02',closer:'SYS',closed:'2026-12-11 18:06:16',days:'5',violation:'-',version:'1.20'},
+      {state:'resolved',id:'S015',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'已补充数据',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-25 18:26:24',answerer:'YHM',answered:'2026-11-26 09:15:11',closer:'SYS',closed:'2026-11-26 09:20:00',days:'21',violation:'-',version:'1.19'},
+      {state:'resolved',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'已确认并修正',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-20 14:02:08',answerer:'LQY',answered:'2026-11-21 11:32:06',closer:'SYS',closed:'2026-11-21 11:40:16',days:'15',violation:'-',version:'1.19'}
+    ].map(row => {
+      const person = directory.participants.find(person => person.study === row.projectId && person.id === row.id);
+      return { ...row, participant: person?.initials || person?.name, participantStatus: person?.status,
+        trial: directory.projectCatalog[row.projectId], centerCode: person?.centerCode || demoCenterCodes.get(person?.hospital),
+        visitCode: row.visit === '筛选期' ? 'SCR' : row.visit.match(/\bC\d+D\d+\b/)?.[0],
+        crfPage: demoCrfPages.get(`${row.visit}:${row.formName}`) };
+    });
+  }
+
+  function create({fromWorkbench = false} = {}) {
+    const template = document.createElement('template');
+    template.innerHTML = `
+      <dialog class="wb-task-operation wb-query-resolution" aria-labelledby="wb-query-resolution-title" data-query-resolution>
+        <form>
+          <header><h2 id="wb-query-resolution-title">处理质疑</h2><button type="button" data-dismiss aria-label="关闭弹窗">×</button></header>
+          <div class="wb-task-operation-body">
+            <dl class="wb-query-facts" aria-label="质疑信息"></dl>
+            <label>处理措施<select name="solution" required>
+              <option value="">请选择处理措施</option>
+              <option>数据已修改 DATA CHANGE</option>
+              <option>无需处理 NO ACTION REQUIRED</option>
+              <option>无法解决 UNRESOLVABLE</option>
+            </select></label>
+            <label>备注<textarea name="note" placeholder="请输入备注"></textarea></label>
+            <p role="alert" hidden data-resolution-error></p>
+          </div>
+          <footer><button type="button" data-dismiss>取消</button><button type="submit" class="primary">保存</button></footer>
+        </form>
+      </dialog>
+      <dialog class="wb-task-operation" aria-labelledby="wb-query-history-title" data-query-history-dialog>
+        <form method="dialog">
+          <header><h2 id="wb-query-history-title">操作记录</h2><button type="submit" aria-label="关闭弹窗">×</button></header>
+          <div class="wb-task-operation-body" data-query-events></div>
+          <footer><button type="submit">关闭</button></footer>
+        </form>
+      </dialog>
+    `;
+    const historyDialog = template.content.querySelector('[data-query-history-dialog]');
+    const resolveDialog = template.content.querySelector('[data-query-resolution]');
+    const resolveForm = resolveDialog.querySelector('form');
+    const saveError = resolveDialog.querySelector('[data-resolution-error]');
+    document.body.append(template.content);
+    let activeQuery;
+    function historyEvent(status, title, fields) {
+      const details = fields.map(([label, value]) => `<dt>${label}</dt><dd>${safe(value || '-')}</dd>`).join('');
+      return `<section class="wb-query-event"><span class="wb-query-event-status" data-status="${status}">${status}</span>
+        <div><h3>${title}</h3><dl>${details}</dl></div></section>`;
+    }
+    function openHistory(row) {
+      if (!row || historyDialog.open) return;
+      const opened = historyEvent('OPEN', '发起质疑', [
+        ['操作人', row.issuer], ['操作时间', row.issued],
+        ['质疑描述', row.description], ['质疑类型', row.queryType]
+      ]);
+      const closed = row.state === 'resolved' ? historyEvent('CLOSE', '关闭质疑', [
+        ['操作人', row.closer], ['操作时间', row.closed],
+        ['处理措施', row.solution], ['备注', row.note]
+      ]) : '';
+      historyDialog.querySelector('[data-query-events]').innerHTML = opened + closed;
+      window.showQuietDialog(historyDialog);
+    }
+    function openResolution(row) {
+      if (!row?.queryId || row.state !== 'open' || storedResolution(row)) return;
+      activeQuery = row;
+      resolveForm.reset();
+      saveError.hidden = true;
+      const params = new URLSearchParams({ project: row.projectId, id: row.id, name: row.participant,
+        status: row.participantStatus, tab: 'data-entry', visitName: row.visit, crfName: row.formName });
+      if (fromWorkbench) params.set('from', 'workbench');
+      const facts = [['中心编号', row.centerCode], ['参与者编号', row.id],
+        ['访视编号', row.visitCode], ['CRF页码', row.crfPage], ['质疑来自', row.issuer + ' · ' + row.issued],
+        ['质疑状态', 'OPEN'], ['Query相关变量', row.variable], ['质疑描述', row.description]];
+      resolveDialog.querySelector('dl').innerHTML = facts.map(([label, value]) =>
+        `<div><dt>${label}</dt><dd>${safe(value ?? '—')}</dd></div>`).join('') +
+        `<div><dt>源数据</dt><dd><a href="participant.html?${safe(params.toString())}" target="_blank" rel="noopener">${safe(row.formName)}</a></dd></div>` +
+        '<div><dt>质疑全过程</dt><dd><button type="button" class="wb-query-action wb-query-history-link" data-query-view-history aria-haspopup="dialog">查看过程</button></dd></div>';
+      window.showQuietDialog(resolveDialog);
+    }
+    resolveDialog.addEventListener('click', event => {
+      if (event.target.closest('[data-dismiss]')) resolveDialog.close();
+      if (event.target.closest('[data-query-view-history]')) openHistory(activeQuery);
+    });
+    resolveForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const row = activeQuery;
+      if (!row) return;
+      const record = storedResolution(row) || {
+        solution: resolveForm.elements.solution.value, note: resolveForm.elements.note.value.trim(),
+        operator: '研究护士', at: new Date().toLocaleString('sv-SE')
+      };
+      try { localStorage.setItem(storagePrefix + row.queryId, JSON.stringify(record)); }
+      catch {
+        saveError.textContent = '未能保存本次处理，请重试。';
+        saveError.hidden = false;
+        return;
+      }
+      resolveDialog.close();
+      window.dispatchEvent(new CustomEvent('participant-query-resolution', { detail: { queryId: row.queryId, record } }));
+    });
+
+    window.addEventListener('storage', event => {
+      if (!resolveDialog.open || !activeQuery?.queryId ||
+          event.key !== storagePrefix + activeQuery.queryId || !storedResolution(activeQuery)) return;
+      if (historyDialog.open) historyDialog.close();
+      resolveDialog.close();
+    });
+    return { openResolution, openHistory };
+  }
+  window.clinicalQueryDialogs = { create, getRows, storagePrefix, storedResolution, resolvedQuery };
+})();

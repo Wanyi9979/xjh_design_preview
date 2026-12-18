@@ -29,16 +29,20 @@
    label.htmlFor=input.id;
    const actions=document.createElement('span');
    actions.className='entry-field-actions';
-   actions.innerHTML='<button type="button" class="entry-field-query" aria-label="回复质疑" title="回复质疑" hidden><img src="figma-clinical-assets/source-link.svg" alt=""></button><button type="button" class="entry-source" hidden>溯源</button><button type="button" class="entry-source-choice" data-field="'+i+'" aria-label="多个来源待确认" title="AI 从多份资料识别到不同结果，请核对后选择" hidden><img src="figma-clinical-assets/source-choice-warning.svg" alt=""><span>2个来源待确认</span><span aria-hidden="true">›</span></button>';
+   actions.innerHTML='<button type="button" class="entry-field-query" aria-label="处理质疑" title="处理质疑" hidden><img src="figma-clinical-assets/source-link.svg" alt=""></button><button type="button" class="entry-source" hidden>溯源</button><button type="button" class="entry-source-choice" data-field="'+i+'" aria-label="多个来源待确认" title="AI 从多份资料识别到不同结果，请核对后选择" hidden><img src="figma-clinical-assets/source-choice-warning.svg" alt=""><span>2个来源待确认</span><span aria-hidden="true">›</span></button>';
    actions.querySelector('.entry-source').dataset.field=i;
    label.append(actions);
    input.addEventListener('input',()=>{markFilled();if(input.value.trim()){clearDraftMissing(i);resolveSourceChoiceManually(i);}});
  });
  function refreshFieldQueries(){
-   const pending=window.participantCrfCatalog.pendingQueryFields(activeCycle,activeCrf);
+   const queries=window.participantCrfCatalog.queryFields(activeCycle,activeCrf);
    workspace.querySelectorAll('.entry-field-query').forEach((button,index)=>{
-     button.dataset.queryId=pending.get(index)||'';
-     button.hidden=!button.dataset.queryId;
+     const query=queries.get(index);
+     button.dataset.queryId=query?.queryId||'';
+     button.classList.toggle('is-resolved',Boolean(query?.resolved));
+     button.title=query?.resolved?'查看质疑操作记录':'处理质疑';
+     button.setAttribute('aria-label',button.title);
+     button.hidden=!query;
    });
  }
  let activeCrf='CT检查',activeCycle=2;const crfStates=new Map();
@@ -61,15 +65,34 @@
   sourceChoicePopover.hidden=false;positionSourceChoicePopover();
  }
  function openSourceChoicePopover(index){const choices=pendingSourceChoices.get(index);if(!choices)return;if(activeSourceChoiceIndex===index&&!sourceChoicePopover.hidden){closeSourceChoicePopover();return;}activeSourceChoiceIndex=index;selectedSourceChoiceIndex=null;renderSourceChoicePopover(index,choices);}
- function updateSourceChoiceControls(){workspace.querySelectorAll('.entry-source-choice').forEach(button=>{button.hidden=!pendingSourceChoices.has(+button.dataset.field)||isSubmitted()||isFrozen();});}
+ function updateSourceChoiceControls(){
+   workspace.querySelectorAll('.entry-source-choice').forEach(button=>{
+     const count=pendingSourceChoices.get(+button.dataset.field)?.length||0;
+     button.hidden=!count||isSubmitted()||isFrozen();
+     if(count){
+       const label=count+'个来源待确认';
+       button.querySelector('span').textContent=label;
+       button.setAttribute('aria-label',label);
+     }
+   });
+ }
  function configureSourceChoice(cycle,name,saved,state){
   pendingSourceChoices.clear();resolvedSourceChoiceFields=new Set(saved?.sourceChoiceResolved||[]);
   const params=new URLSearchParams(location.search),demoParticipant=params.get('project')==='CT-2026-001'&&(params.get('id')||'S001')==='S001';
-  if(demoParticipant&&cycle===2&&name==='CT检查'&&['未录入','已暂存'].includes(state)&&!resolvedSourceChoiceFields.has(1)&&!fields[1].value.trim()){
+  if(demoParticipant&&cycle===2&&name==='CT检查'&&['未录入','草稿'].includes(state)&&!resolvedSourceChoiceFields.has(1)&&!fields[1].value.trim()){
    pendingSourceChoices.set(1,[
     {value:'2.5 cm',fileId:'vm-example-2-CT-check-primary',fileName:'C1D15_胸部CT影像报告.png',rect:[39,50,18,5]},
     {value:'3.0 cm',fileId:'vm-example-2-CT-check-review',fileName:'C1D15_影像复核报告.png',rect:[39,50,18,5]}
    ]);
+   const candidates=pendingSourceChoices.get(1).flatMap(choice=>{
+    const item=[...materials.items.values()].find(item=>item.cycle===cycle&&
+      (item.id===choice.fileId||item.sourceChoiceRootId===choice.fileId)&&materialLinks(item,cycle).includes(name));
+    if(!item)return [];
+    if(!item?.recognizedValues)return [choice];
+    const value=item.recognizedValues[name]?.[1];
+    return value?[{...choice,value,fileId:item.id,fileName:item.name,rect:undefined}]:[];
+   });
+   if(candidates.length)pendingSourceChoices.set(1,candidates);else pendingSourceChoices.delete(1);
    // Until a source is chosen, the field has competing origins and must not
    // expose the single-source "溯源" action.
    origins.delete(1);
@@ -105,8 +128,8 @@
  document.addEventListener('click',event=>{if(sourceChoicePopover.hidden)return;if(sourceChoicePopover.contains(event.target)||event.target.closest('.entry-source-choice'))return;closeSourceChoicePopover();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!sourceChoicePopover.hidden)closeSourceChoicePopover();});
  window.addEventListener('resize',positionSourceChoicePopover);window.addEventListener('scroll',positionSourceChoicePopover,true);
- function selectCrf({cycle,name}){discardFieldChanges();closeSourceChoicePopover();if(activeCrf!==name||activeCycle!==cycle)crfStates.set(activeCycle+':'+activeCrf,{values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),files,selected,origins:new Map(origins),draftMissingRequired:[...draftMissingRequired],sourceChoiceResolved:[...resolvedSourceChoiceFields]});activeCrf=name;activeCycle=cycle;let session=crfStates.get(cycle+':'+name),record={};try{record=window.participantCrfCatalog.read(cycle,name)||{};}catch{}let saved=session?{...record,...session,state:record.state}:record;const titles=name==='血常规'?['检查日期','白细胞计数（×10⁹/L）','血红蛋白（g/L）','血小板计数（×10⁹/L）']:name==='生命体征'?['测量日期','体温（℃）','脉搏（次/分）','血压（mmHg）']:name==='CT检查'?['检查日期','肿瘤大小','结节数目','影像结论']:['记录日期','检查结果','补充记录','备注'];labels.splice(0,4,...titles);fields.forEach((f,i)=>{const label=f.previousElementSibling;label.firstChild.textContent=titles[i]+' ';f.value=saved?.values?.[i]||'';});workspace.querySelectorAll('input[name=lymph]').forEach((r,i)=>r.checked=saved?.radios?.[i]||false);lymphRow.hidden=name!=='CT检查';files=saved?.files||[];selected=saved?.selected||null;origins.clear();saved?.origins?.forEach((v,k)=>origins.set(k,v));draftMissingRequired=new Set(saved?.draftMissingRequired||[]);refreshDraftMissing();source=null;zoom=1;rotation=0;status.innerHTML='<i></i>';status.classList.remove('is-filled');const displayState=window.participantCrfCatalog.displayState(record);status.textContent=displayState;setReadOnlyState(displayState);configureSourceChoice(cycle,name,saved,displayState);if(fields.some(f=>f.value))status.classList.add('is-filled');refreshFieldQueries();buttons[1].textContent='提交数据';buttons[1].dataset.phase='submit';render(); }
- window.addEventListener('journey-v2-clinical-crf-select',e=>{selectCrf(e.detail);let state='未录入';try{state=window.participantCrfCatalog.displayState(window.participantCrfCatalog.read(e.detail.cycle,e.detail.name));}catch{}if(state==='无需录入')return;if(state!=='未录入'&&!files.length){demo(false);}else if(['已录入','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];fields.forEach((field,i)=>{if(field.value)origins.set(i,{file:files[0].id,rect:rects[i]});});refreshSources();}restoreFieldSources(e.detail);if(isSubmitted())restoreSupplements();});
+ function selectCrf({cycle,name}){discardFieldChanges();closeSourceChoicePopover();if(activeCrf!==name||activeCycle!==cycle)crfStates.set(activeCycle+':'+activeCrf,{values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),files,selected,origins:new Map(origins),draftMissingRequired:[...draftMissingRequired],sourceChoiceResolved:[...resolvedSourceChoiceFields]});activeCrf=name;activeCycle=cycle;const scope=cycle+':'+name,session=crfStates.get(scope);crfStates.delete(scope);let record={};try{record=window.participantCrfCatalog.read(cycle,name)||{};}catch{}let saved=session?{...record,...session,state:record.state}:record;const titles=name==='血常规'?['检查日期','白细胞计数（×10⁹/L）','血红蛋白（g/L）','血小板计数（×10⁹/L）']:name==='生命体征'?['测量日期','体温（℃）','脉搏（次/分）','血压（mmHg）']:name==='CT检查'?['检查日期','肿瘤大小','结节数目','影像结论']:['记录日期','检查结果','补充记录','备注'];labels.splice(0,4,...titles);fields.forEach((f,i)=>{const label=f.previousElementSibling;label.firstChild.textContent=titles[i]+' ';f.value=saved?.values?.[i]||'';});workspace.querySelectorAll('input[name=lymph]').forEach((r,i)=>r.checked=saved?.radios?.[i]||false);lymphRow.hidden=name!=='CT检查';files=saved?.files||[];selected=saved?.selected||null;origins.clear();saved?.origins?.forEach((v,k)=>origins.set(k,v));draftMissingRequired=new Set(saved?.draftMissingRequired||[]);refreshDraftMissing();source=null;zoom=1;rotation=0;status.innerHTML='<i></i>';status.classList.remove('is-filled');const displayState=window.participantCrfCatalog.displayState(record);status.textContent=displayState;setReadOnlyState(displayState);configureSourceChoice(cycle,name,saved,displayState);if(fields.some(f=>f.value))status.classList.add('is-filled');refreshFieldQueries();buttons[1].textContent='提交数据';buttons[1].dataset.phase='submit';render(); }
+ window.addEventListener('journey-v2-clinical-crf-select',e=>{selectCrf(e.detail);let state='未录入';try{state=window.participantCrfCatalog.displayState(window.participantCrfCatalog.read(e.detail.cycle,e.detail.name));}catch{}if(state==='无需录入')return;if(state!=='未录入'&&!files.length){demo(false);}else if(['已提交','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];fields.forEach((field,i)=>{if(field.value)origins.set(i,{file:files[0].id,rect:rects[i]});});refreshSources();}restoreFieldSources(e.detail);if(isSubmitted())restoreSupplements();});
  function markFilled(){status.classList.add('is-filled');}
  function refreshSources(){workspace.querySelectorAll('.entry-source').forEach(b=>{const index=+b.dataset.field;b.hidden=!origins.has(index)||pendingSourceChoices.has(index);b.setAttribute('aria-pressed',String(source===index));});}
  function message(t){panel.querySelector('.entry-feedback')?.remove();const el=document.createElement('div');el.className='entry-feedback';el.role='status';el.textContent=t;panel.append(el);setTimeout(()=>el.remove(),4000);}
@@ -142,24 +165,11 @@
  function legacyKey(f){return 'legacy:'+supplementScope()+':'+f.id;}
  function activeFiles(){return files.filter(f=>!materials.items.has(legacyKey(f)));}
  function visitFiles(){return [...materials.linkedInOrder(activeCycle,activeCrf,activeFiles()),...materials.pending(activeCycle),...materials.otherLinked(activeCycle,activeCrf)];}
- function locatePending(c){
-   if(c!==activeCycle||panel.hidden){
-     const catalog=window.participantCrfCatalog;
-     const form=catalog.visits[c][1].find(([name])=>catalog.displayState(catalog.read(c,name))!=='无需录入');
-     if(!form)return;
-     catalog.open(c,form[0]);
-   }
-   const pending=panel.querySelector('[data-material-group="pending"]');
-   if(!pending)return;
-   pending.open=true;
-   pending.querySelector('summary').focus({preventScroll:true});
-   panel.querySelector('.vm-scroll').scrollTop=pending.offsetTop;
- }
  const materials=window.createVisitMaterials({catalog:window.participantCrfCatalog,
-   context:()=>({cycle:activeCycle,name:activeCrf,selected}),escape,focusPending:locatePending,
+   context:()=>({cycle:activeCycle,name:activeCrf,selected}),escape,
    associateExisting:cycle=>{
      const catalog=window.participantCrfCatalog;
-     const target=catalog.visits[cycle]?.[1].find(([name])=>['未录入','已暂存'].includes(catalog.displayState(catalog.read(cycle,name))));
+     const target=catalog.visits[cycle]?.[1].find(([name])=>['未录入','草稿'].includes(catalog.displayState(catalog.read(cycle,name))));
      if(!target){message('该访视没有可关联资料的 CRF');return;}
      catalog.open(cycle,target[0]);
      openReferenceDialog();
@@ -204,14 +214,11 @@
    if(list)list.scrollTop=scrollTop;
  }
  function materialLinks(file,cycle=activeCycle){return materials.linksFor(file,cycle);}
- function hasSubmittedAssociation(file){
-   const locked=new Set(['已录入','已SDV','已电子签名','已冻结']);
-   const cycle=file.cycle??activeCycle;
-   const associations=!Array.isArray(file.links)&&file.linkedCrfs?.length
-     ?file.linkedCrfs
-     :materialLinks(file,cycle).map(name=>({cycle,name}));
-   return associations.some(link=>locked.has(window.participantCrfCatalog.displayState(
-     window.participantCrfCatalog.read(link.cycle??file.cycle??activeCycle,link.name)||{})));
+ function canReplaceForCurrentCrf(file){
+   if(!file||file.kind==='form'||file.fieldAttachment||file.phase==='recognizing')return false;
+   if(!materialLinks(file,activeCycle).includes(activeCrf))return false;
+   const catalog=window.participantCrfCatalog;
+   return materials.canChangeAssociation(catalog.displayState(catalog.read(activeCycle,activeCrf)),true);
  }
  function materialActions(file){
    if(file.fieldAttachment)return '<span class="entry-crf-count">字段溯源文件</span>';
@@ -220,10 +227,10 @@
    const label=count?'已关联 <b>'+count+'</b> 个 CRF':'未关联CRF';
    const currentLinked=links.includes(activeCrf);
    const state=window.participantCrfCatalog.displayState(window.participantCrfCatalog.read(activeCycle,activeCrf)||{});
-   const currentAction=materials.canChangeAssociation(state,currentLinked)?'<button type="button" class="entry-current-link" data-action="current-link">'+(currentLinked?'解除当前 CRF 关联':'关联当前 CRF')+'</button>':'';
+   const currentAction=materials.canChangeAssociation(state,currentLinked)?'<button type="button" class="entry-current-link" data-action="current-link">'+(currentLinked?'解除关联':'关联当前 CRF')+'</button>':'';
    if(file.phase==='recognizing')return amendableStates.has(state)?currentAction:'';
    return '<button type="button" data-action="links" class="entry-crf-count">'+label+'</button>'+
-     (linked?(hasSubmittedAssociation(file)?'':'<button type="button" data-action="replace">更换</button>'):'<button type="button" data-action="delete">删除</button>')+
+     (linked?(canReplaceForCurrentCrf(file)?'<button type="button" data-action="replace">更换</button>':''):'<button type="button" data-action="delete">删除</button>')+
      currentAction;
  }
  function recognitionNotice(file){
@@ -272,9 +279,9 @@
  function showEntryQuestionAudit(index){const file=files.find(f=>f.id===selected),q=file?.questions?.[index];if(!q)return;const history=q.history||[],answerText=answers=>answers.map(i=>q.options[i]).join('、')||'未填写',initial=history.length?history[0].before:q.answers;entryQuestionAudit.innerHTML='<header class="v1-audit-head"><h3>稽查轨迹</h3><button data-audit-close aria-label="关闭">×</button></header><p>'+escape(q.title)+'</p><ol class="v1-audit-timeline">'+[...history].reverse().map(h=>`<li><div class="v1-audit-time">${escape(new Date(h.time).toLocaleString('zh-CN'))}</div><b>修改答案</b><div>修改人：${escape(h.actor||'个案姓名')}</div><div>修改前：${escape(answerText(h.before))}</div><div>修改后：${escape(answerText(h.after))}</div><div>变更原因：${escape(h.reason)}</div></li>`).join('')+'<li><div class="v1-audit-time">2025-11-10 17:08:13</div><b>原始提交</b><div>答案：'+escape(answerText(initial))+'</div><div>提交人：个案姓名</div></li></ol>';entryQuestionAudit.querySelector('[data-audit-close]').onclick=()=>entryQuestionAudit.close();window.showQuietDialog(entryQuestionAudit);}
  function editEntryQuestion(index){const file=files.find(f=>f.id===selected),q=file?.questions?.[index];if(!q)return;questionEditor.innerHTML=`<form><header><h3>编辑题目</h3><button type="button" data-close aria-label="关闭">×</button></header><div class="entry-replace-body"><h4>${escape(q.title)}</h4><div class="entry-edit-answers">${q.options.map((o,j)=>`<label><input type="${q.type==='单选'?'radio':'checkbox'}" name="entry-answer" value="${j}" ${q.answers.includes(j)?'checked':''}> ${escape(o)}</label>`).join('')}</div><label class="entry-replace-label" for="entry-question-reason">变更原因 <em>*</em></label><textarea id="entry-question-reason" required maxlength="500" placeholder="请输入变更原因"></textarea><div class="entry-replace-error" role="alert"></div></div><footer><button type="button" data-close>取消</button><button type="submit" class="primary">保存</button></footer></form>`;questionEditor.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>questionEditor.close());questionEditor.querySelector('form').onsubmit=e=>{e.preventDefault();const answers=[...questionEditor.querySelectorAll('input:checked')].map(n=>Number(n.value)),reason=questionEditor.querySelector('textarea').value.trim();if(!answers.length||!reason){questionEditor.querySelector('.entry-replace-error').textContent='请选择答案并填写变更原因';return;}q.history=[...(q.history||[]),{before:[...q.answers],after:answers,reason,actor:'个案姓名',time:new Date().toISOString()}];q.answers=answers;questionEditor.close();render();};window.showQuietDialog(questionEditor);}
 
- function supplementScope(){
+ function supplementScope(cycle=activeCycle,name=activeCrf){
    const p=new URLSearchParams(location.search);
-   return JSON.stringify([p.get('project')||'CT-2026-001',p.get('id')||'S001',activeCycle,activeCrf]);
+   return JSON.stringify([p.get('project')||'CT-2026-001',p.get('id')||'S001',cycle,name]);
  }
  async function supplementStore(scope,action,item){
    const db=await attachmentDB();
@@ -329,10 +336,21 @@
  }
  function applyReference(item){applyReferences([item]);}
  function demo(fillExample=true){if(files.some(f=>f.demo)){select(files.find(f=>f.demo).id);return;}const samples=[{id:'demo-0',linkedCrfs:[{cycle:activeCycle,name:activeCrf},{cycle:0,name:'血常规'}],url:assets+'entry-lab-report.png',crfCount:2,name:'示例报告',state:'已识别',demo:true},{id:'demo-1',linkedCrfs:[{cycle:0,name:'生命体征'},{cycle:1,name:'不良事件'}],kind:'form',crfCount:2,name:'不良反应问卷',state:'已识别',demo:true,sourcePlanId:'survey',sourceRecordId:4,questions:[{title:'1.是否出现不适症状？',type:'单选',options:['选项1','选项2'],answers:[1]},{title:'2.您今天呕吐严重情况如何？',type:'多选',options:['选项1','选项2','选项'],answers:[1,2]}]}];files.push(...samples);const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];['2026/07/20','2.5','1','右肺中叶结节，考虑占位性病变，建议结合临床。'].forEach((v,i)=>{if(fillExample&&!fields[i].value)fields[i].value=v;origins.set(i,{file:samples[0].id,rect:rects[i]});});if(!workspace.querySelector('input[name=lymph]:checked'))workspace.querySelectorAll('input[name=lymph]')[1].checked=true;markFilled();select(samples[0].id);source=1;render();}
- const queryDialog=document.createElement('dialog');queryDialog.className='wb-task-operation wb-query-resolution entry-query-dialog';queryDialog.setAttribute('aria-labelledby','entry-query-title');queryDialog.innerHTML=`<form><header><h2 id="entry-query-title">回复质疑</h2><button type="button" data-dismiss aria-label="关闭弹窗">×</button></header><div class="wb-task-operation-body"><dl class="wb-query-facts" aria-label="质疑信息"></dl><label>回复措施<select name="solution" required><option value="">请选择回复措施</option><option>数据已修改 DATA CHANGE</option><option>无需处理 NO ACTION REQUIRED</option><option>无法回复 UNRESOLVABLE</option></select></label><label>备注<textarea name="note" placeholder="请输入备注"></textarea></label><p role="alert" hidden data-resolution-error></p></div><footer><button type="button" data-dismiss>取消</button><button type="submit" class="primary">保存</button></footer></form>`;document.body.append(queryDialog);let activeQueryButton=null;
- queryDialog.addEventListener('click',e=>{if(e.target.closest('[data-dismiss]'))queryDialog.close();});
- queryDialog.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget,id=activeQueryButton?.dataset.queryId;if(!id)return;const record={solution:form.elements.solution.value,note:form.elements.note.value.trim()||'-',operator:'研究护士',at:new Date().toLocaleString('sv-SE')},error=queryDialog.querySelector('[data-resolution-error]');error.hidden=true;try{localStorage.setItem('journey-v2-query-resolution:'+id,JSON.stringify(record));}catch{error.textContent='保存失败，请检查浏览器是否允许此本地页面保存数据。';error.hidden=false;return;}refreshFieldQueries();window.participantCrfCatalog.refreshQueryCounts();window.dispatchEvent(new CustomEvent('participant-query-resolution',{detail:{queryId:id,record}}));queryDialog.close();});
- function openQuery(query){const id=query.dataset.queryId;if(!id)return;const queryInfo={'query-001':{variable:'VS.SYSBP（收缩压）',description:'不为空',crf:'生命体征',issued:'2026-12-11 18:05:35'},'query-002':{variable:'VS.TEMP（体温）',description:'必填提醒3缺失，请确认！',crf:'生命体征',issued:'2026-12-11 18:05:35'},'query-003':{variable:'LB.HB（血红蛋白）',description:'HB缺失，请确认！',crf:'血常规',issued:'2026-12-11 18:05:14'}}[id];if(!queryInfo)return;activeQueryButton=query;queryDialog.querySelector('form').reset();const params=new URLSearchParams(location.search);params.set('tab','data-entry');params.set('visitIndex','0');params.set('crfName',queryInfo.crf);const sourceHref='participant.html?'+params.toString();const visitName=window.participantCrfCatalog.visits[0][0];queryDialog.querySelector('.wb-query-facts').innerHTML=[['参与者编号',params.get('id')||'S001'],['访视',visitName],['质疑来自','SYS · '+queryInfo.issued],['Query相关变量',queryInfo.variable],['质疑描述',queryInfo.description]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+escape(value)+'</dd></div>').join('')+'<div><dt>源数据</dt><dd><a href="'+escape(sourceHref)+'" target="_blank" rel="noopener">'+escape(queryInfo.crf)+'</a></dd></div>';window.showQuietDialog(queryDialog);}
+ const querySource=window.clinicalQueryDialogs;
+ const queryDialogs=querySource.create();
+ function openQuery(button){
+   const queryId=button.dataset.queryId;
+   if(!queryId)return;
+   const row=querySource.getRows().find(item=>item.queryId===queryId);
+   if(!row)return;
+   const record=querySource.storedResolution(row);
+   if(record)queryDialogs.openHistory(querySource.resolvedQuery(row,record));
+   else queryDialogs.openResolution(row);
+ }
+ window.addEventListener('participant-query-resolution',()=>{
+   refreshFieldQueries();
+   window.participantCrfCatalog.refreshQueryCounts();
+ });
  workspace.addEventListener('click',e=>{const choice=e.target.closest('.entry-source-choice');if(choice){openSourceChoicePopover(+choice.dataset.field);return;}const query=e.target.closest('.entry-field-query');if(query){openQuery(query);return;}const b=e.target.closest('.entry-source');if(!b)return;const origin=origins.get(+b.dataset.field);if(!origin)return;selected=materials.items.has(legacyKey({id:origin.file}))?legacyKey({id:origin.file}):origin.file;source=+b.dataset.field;zoom=1;rotation=0;render();});
  window.addEventListener('storage',event=>{if(event.key?.startsWith('journey-v2-query-resolution:'))refreshFieldQueries();});
  panel.addEventListener('click',async e=>{const thumb=e.target.closest('[data-file]');if(thumb){select(thumb.dataset.file);return;}
@@ -400,37 +418,92 @@
  function openReferenceDialog(){referenceReturn=panel.querySelector('[data-action="reference"]');referenceMode='ai';referenceSelections.clear();const visit=visitContexts[activeCycle]||visitContexts[0];referenceDialog.innerHTML=`<form><header><div class="entry-reference-heading"><h3 id="entry-reference-title">关联数据</h3><p>当前选中访视：${escape(visit.label)}</p></div><button type="button" data-reference-close aria-label="关闭">×</button></header><div class="entry-reference-tabs" role="tablist" aria-label="关联方式"><button type="button" role="tab" data-reference-mode="ai">推荐资料</button><button type="button" role="tab" data-reference-mode="manual">全部已有资料</button></div><div class="entry-ai-context"><span class="entry-ai-mark">AI</span><div><strong>${escape(visit.label)} · ${activeCycle===0?'入组日期 '+escape(enrollmentDay()||'未记录'):'目标日期 '+escape(visit.target)}</strong><p>${activeCycle===0?'展示截至入组日上传的资料（含当天）':'展示当前访视时间窗内上传的资料'}</p></div></div><div class="entry-reference-filters" hidden><label>时间段<input type="date" name="start" aria-label="开始日期"></label><span>至</span><label><input type="date" name="end" aria-label="结束日期"></label><label>图片分类<select name="category"><option value="">全部</option>${referenceCategories.map(c=>`<option value="${escape(c)}">${escape(c)}</option>`).join('')}</select></label></div><div class="entry-reference-body"><div class="entry-reference-list"></div></div><footer><span class="entry-reference-hint">请选择资料</span><button type="button" data-reference-close>取消</button><button type="submit" class="primary">确认关联并解析</button></footer></form>`;referenceDialog.querySelectorAll('[data-reference-close]').forEach(b=>b.onclick=()=>referenceDialog.close());referenceDialog.querySelectorAll('[data-reference-mode]').forEach(b=>b.onclick=()=>{referenceMode=b.dataset.referenceMode;renderReferenceChoices();});referenceDialog.querySelector('.entry-reference-filters').addEventListener('input',renderReferenceChoices);referenceDialog.querySelector('.entry-reference-list').addEventListener('change',updateReferenceSelectionState);referenceDialog.querySelector('.entry-reference-list').addEventListener('click',e=>{const toggle=e.target.closest('[data-reference-toggle]');if(toggle){const input=referenceDialog.querySelector(`input[name="entry-reference"][value="${toggle.dataset.referenceToggle}"]`);if(input){input.checked=!input.checked;updateReferenceSelectionState();}return;}const preview=e.target.closest('[data-reference-preview]');if(preview){e.preventDefault();renderReferencePreview(Number(preview.dataset.referencePreview));}});referenceDialog.querySelector('form').onsubmit=e=>{e.preventDefault();const choices=[...referenceSelections].map(value=>referenceItems[Number(value)]).filter(Boolean);if(!choices.length){referenceDialog.querySelector('.entry-reference-hint').textContent='请选择至少一张图片';return;}applyReferences(choices);referenceDialog.close();};renderReferenceChoices();window.showQuietDialog(referenceDialog);}
  referencePreviewDialog.addEventListener('click',e=>{if(e.target.closest('[data-preview-close]')){referencePreviewDialog.close();return;}if(e.target.closest('[data-preview-select]')){togglePreviewSelection();return;}const indexes=visibleReferenceIndexes(),pos=indexes.indexOf(referencePreviewIndex);if(e.target.closest('[data-preview-prev]')&&pos>0)renderReferencePreview(indexes[pos-1]);if(e.target.closest('[data-preview-next]')&&pos<indexes.length-1)renderReferencePreview(indexes[pos+1]);});
  referenceDialog.addEventListener('close',()=>{if(referencePreviewDialog.open)referencePreviewDialog.close();referenceReturn?.focus();});
- const replacementPicker=replacement.querySelector('input'),reason=replacement.querySelector('textarea'),replacementError=replacement.querySelector('.entry-replace-error'),drop=replacement.querySelector('.entry-replace-drop');let replacementFile=null,replacementId=null,returnFocus=null;
+ const replacementForm=replacement.querySelector('form'),replacementSubmit=replacementForm.querySelector('[type="submit"]');
+ const replacementPicker=replacement.querySelector('input'),reason=replacement.querySelector('textarea'),replacementError=replacement.querySelector('.entry-replace-error'),drop=replacement.querySelector('.entry-replace-drop');let replacementFile=null,replacementId=null,returnFocus=null,replacing=false;
  function showEntryFileAudit(){const file=files.find(f=>f.id===selected);if(!file)return;const history=file.history||[];window.showClinicalFileAudit({url:file.url,pdf:file.pdf,submittedAt:file.submittedAt,history:history.map((h,i)=>({time:new Date(h.changedAt).toLocaleString('zh-CN'),actor:h.actor||'个案姓名',reason:h.reason,oldUrl:h.url,oldPdf:h.pdf??/\.pdf$/i.test(h.name),newUrl:h.newUrl||(history[i+1]?.url||file.url),newPdf:h.newPdf??(history[i+1]?/\.pdf$/i.test(history[i+1].name):file.pdf)})).reverse()});}
  function openReplacement(){replacementId=selected;replacementFile=null;returnFocus=panel.querySelector('[data-action="replace"]');replacementPicker.value='';reason.value='';replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent='';window.showQuietDialog(replacement);}
- function chooseReplacement(list){const f=list[0];replacementFile=null;replacement.querySelector('.entry-replace-file').textContent='';if(!f)return;if(list.length>1){replacementError.textContent='每次只能替换一个文件';return;}if(!/\.(jpe?g|png|pdf)$/i.test(f.name)||!['image/jpeg','image/png','application/pdf',''].includes(f.type)){replacementError.textContent='请上传 JPG、PNG 或 PDF 文件';return;}if(f.size>=5*1024*1024){replacementError.textContent='文件大小须小于 5MB';return;}replacementFile=f;replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent=f.name+' · '+(f.size/1024).toFixed(1)+' KB';}
+ function chooseReplacement(list){const f=list[0];replacementFile=null;replacement.querySelector('.entry-replace-file').textContent='';if(!f)return;if(list.length>1){replacementError.textContent='每次只能替换一个文件';return;}if(!/\.(jpe?g|png|pdf)$/i.test(f.name)||!['image/jpeg','image/png','application/pdf',''].includes(f.type)){replacementError.textContent='请上传 JPG、PNG 或 PDF 文件';return;}if(!f.size||f.size>=5*1024*1024){replacementError.textContent='请选择非空且小于 5 MB 的文件';return;}replacementFile=f;replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent=f.name+' · '+(f.size/1024).toFixed(1)+' KB';}
  drop.addEventListener('click',()=>replacementPicker.click());replacementPicker.addEventListener('change',()=>chooseReplacement(replacementPicker.files));drop.addEventListener('dragover',e=>e.preventDefault());drop.addEventListener('drop',e=>{e.preventDefault();chooseReplacement(e.dataTransfer.files);});replacement.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>replacement.close()));replacement.addEventListener('close',()=>returnFocus?.focus());
- replacement.querySelector('form').addEventListener('submit',async e=>{
+ function applyReplacementFields(original,newId,cycle,name,recognized){
+   const catalog=window.participantCrfCatalog;
+   const record=catalog.read(cycle,name);
+   const legacyId=legacyKey(original);
+   const indexes=Array.from({length:name==='CT检查'?fields.length+1:fields.length},(_,i)=>i).filter(i=>{
+     if(pendingSourceChoices.has(i))return false;
+     const sourceId=record.sourceChoiceSources?.[i]?.fileId??record.fieldSources?.[i]?.id??origins.get(i)?.file;
+     return sourceId===original.id||sourceId===legacyId;
+   });
+   if(!indexes.length)return {filled:0,missing:0};
+   const values=fields.map(field=>field.value),radios=lymphInputs.map(input=>input.checked);
+   const fieldSources={...record.fieldSources},sourceChoiceSources={...record.sourceChoiceSources};
+   const aiPrefillValues={...(record.aiPrefillValues||record.prefillValues)};
+   const resolved=new Set([...resolvedSourceChoiceFields,...indexes]);
+   let filled=0;
+   for(const i of indexes){
+     const value=recognized[i];
+     delete fieldSources[i];delete sourceChoiceSources[i];delete aiPrefillValues[i];
+     if(!value)continue;
+     if(i===lymphIndex)radios.splice(0,2,value==='是',value==='否');else values[i]=value;
+     sourceChoiceSources[i]={fileId:newId,value};
+     aiPrefillValues[i]={fileId:newId,value};
+     filled++;
+   }
+   const remainingMissing=[...draftMissingRequired].filter(i=>i===lymphIndex?!radios.some(Boolean):!values[i]?.trim());
+   catalog.save(cycle,name,{...record,values,radios,fieldSources,sourceChoiceSources,
+     sourceChoiceResolved:[...resolved],aiPrefillValues,draftMissingRequired:remainingMissing});
+   for(const i of indexes){
+     if(recognized[i])origins.set(i,{file:newId});else origins.delete(i);
+   }
+   fields.forEach((field,i)=>field.value=values[i]);
+   lymphInputs.forEach((input,i)=>input.checked=radios[i]);
+   resolvedSourceChoiceFields=resolved;draftMissingRequired=new Set(remainingMissing);refreshDraftMissing();
+   return {filled,missing:indexes.length-filled};
+ }
+ replacement.addEventListener('cancel',e=>{if(replacing)e.preventDefault();});
+ replacementForm.addEventListener('submit',async e=>{
    e.preventDefault();
+   if(replacing)return;
    if(!replacementFile){replacementError.textContent='请先上传替换文件';return;}
    if(!reason.value.trim()){replacementError.textContent='请填写变更原因';reason.focus();return;}
    const current=visitFiles().find(file=>file.id===replacementId);if(!current)return;
-   if(hasSubmittedAssociation(current)){replacementError.textContent='已提交 CRF 关联的资料不支持更换';return;}
-   if(!materialLinks(current,current.cycle??activeCycle).length){replacementError.textContent='资料已解除关联，请刷新后重试';return;}
-   const changedAt=new Date().toISOString(),changeReason=reason.value.trim();
-   if(current.managed){
-     try{await materials.replaceFile(current,replacementFile,changeReason);}
-     catch{replacementError.textContent='替换未保存，请重试';return;}
-   }else{
-     const old={name:current.name,url:current.url,pdf:Boolean(current.pdf),oldFile:current.file,actor:'个案姓名',reason:changeReason,changedAt};
-     current.history=[...(current.history||[]),old];
-     current.url=URL.createObjectURL(replacementFile);current.file=replacementFile;
-     current.name=replacementFile.name;current.pdf=/\.pdf$/i.test(replacementFile.name);current.demo=false;
+   if(!canReplaceForCurrentCrf(current)){replacementError.textContent='当前 CRF 或资料状态不支持更换';return;}
+   const cycle=activeCycle,name=activeCrf,newFile=replacementFile,changeReason=reason.value.trim();
+   const blocked=[...replacementForm.querySelectorAll('input, textarea, button')];
+   replacing=true;blocked.forEach(input=>input.disabled=true);
+   replacementSubmit.textContent='识别中…';replacementError.textContent='';
+   let replaced=false;
+   try{
+     let text;
+     try { text=await window.visitDocumentText(newFile); }
+     catch { replacementError.textContent='新文件识别失败，已保留原资料和原值，请重试';return; }
+     if(!text?.trim()){replacementError.textContent='未识别到文字，已保留原资料和原值，请更换文件';return;}
+     const live=visitFiles().find(file=>file.id===current.id);
+     if(cycle!==activeCycle||name!==activeCrf||!canReplaceForCurrentCrf(live)){
+       replacementError.textContent='资料关联状态已变化，无法更换';return;
+     }
+     const item=live.managed?live:{...live,id:legacyKey(live),cycle,links:materialLinks(live,cycle),managed:true};
+     const recognized=window.visitReplacementValues(name,text);
+     const next=await materials.replaceFile(item,name,newFile,changeReason,{[name]:recognized});
+     if(!next){replacementError.textContent='资料关联状态已变化，无法更换';return;}
+     replaced=true;
+     const {filled,missing}=applyReplacementFields(live,next.id,cycle,name,recognized);
+     const record=window.participantCrfCatalog.read(cycle,name);
+     closeSourceChoicePopover();configureSourceChoice(cycle,name,record,amendmentState);
+     select(next.id);
+     replacement.close();
+     panel.querySelector('[data-action="replace"]')?.focus();
+     message('文件已替换'+(filled?'，已更新 '+filled+' 个溯源字段':'')+(missing?'，'+missing+' 个字段未匹配，已保留原值':''));
+   }catch{
+     if(replaced){replacement.close();message('文件已替换，但字段更新未完成，请核对数据');}
+     else replacementError.textContent='替换未保存，请重试';
+   }finally{
+     replacing=false;blocked.forEach(input=>input.disabled=false);replacementSubmit.textContent='确认替换';
    }
-   // Keep the CRF links and remove source boxes whose coordinates belonged to the previous file.
-   for(const [field,origin]of origins)if(origin.file===current.id)origins.delete(field);
-   selected=current.id;replacement.close();render();
-   panel.querySelector('[data-action="replace"]')?.focus();message('文件已替换，关联关系及变更原因已保留');
  });
 
  const buttons=workspace.querySelectorAll('.data-form-actions button');
- const readOnlyStates = new Set(['无需录入','已录入','已SDV','已电子签名','已冻结']);
- const amendableStates = new Set(['已录入','已SDV','已电子签名']);
+ const readOnlyStates = new Set(['无需录入','已提交','已SDV','已电子签名','已冻结']);
+ const amendableStates = new Set(['已提交','已SDV','已电子签名']);
  const pendingChanges = new Map();
  const lymphInputs = [...lymphRow.querySelectorAll('input[name=lymph]')];
  lymphInputs.forEach(input=>input.addEventListener('change',()=>{if(lymphInputs.some(radio=>radio.checked))clearDraftMissing(lymphIndex);}));
@@ -495,7 +568,10 @@
    origins.set(index,{file:meta.id});
  }
  async function restoreFieldSources({cycle,name}){
+   await materials.ready.catch(()=>{});
+   if(activeCycle!==cycle||activeCrf!==name)return;
    const record=window.participantCrfCatalog.read(cycle,name);
+   if(pendingSourceChoices.size&&sourceChoicePopover.hidden)configureSourceChoice(cycle,name,record,amendmentState);
    for(const [field,meta] of Object.entries(record.sourceChoiceSources||{}))if(materials.items.has(meta.fileId))origins.set(Number(field),{file:meta.fileId,rect:meta.rect});
    for(const [field,meta] of Object.entries(record.fieldSources||{})){
      try{
@@ -505,7 +581,8 @@
        if(blob||files.some(f=>f.id===meta.id))attachFieldSource(Number(field),meta,blob);
      }catch{message('无法读取已保存的溯源文件');}
    }
-   if(Object.keys(record.fieldSources||{}).length)render();
+   if(Object.keys(record.fieldSources||{}).length||Object.keys(record.sourceChoiceSources||{}).length)render();
+   else refreshSources();
  }
  function amendmentUpload(container,onChange){
    const wrap=document.createElement('span');
@@ -648,7 +725,7 @@
   workspace.querySelector('.data-form-actions').hidden = readOnly;
   workspace.classList.toggle('is-readonly-crf', readOnly);
   workspace.classList.toggle('is-frozen-crf', state === '已冻结');
-  status.classList.toggle('is-committed', ['已录入','已SDV','已电子签名'].includes(state));
+  status.classList.toggle('is-committed', ['已提交','已SDV','已电子签名'].includes(state));
   status.classList.toggle('is-frozen', state === '已冻结');
   updateSourceChoiceControls();
  }
@@ -660,16 +737,25 @@
   record.history=[...(previous.history||[]),{action,at:new Date().toLocaleString('sv-SE'),operator:'当前个案'}];
   localStorage.setItem(recordKey,JSON.stringify({...previous,...record}));
  }
- buttons[0].addEventListener('click',()=>{if(workspace.classList.contains('is-readonly-crf'))return;try{draftMissingRequired=new Set([...fields.map((_,i)=>i),lymphIndex].filter(index=>fieldIsRequired(index)&&fieldIsEmpty(index)));saveCrfRecord({state:'已暂存',values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),draftMissingRequired:[...draftMissingRequired]},'保存草稿');refreshDraftMissing();status.textContent='已暂存';status.classList.remove('is-filled');setReadOnlyState('已暂存');buttons[1].dataset.phase='submit';buttons[1].textContent='提交数据';window.dispatchEvent(new Event('crf-state-change'));message('草稿已保存在当前浏览器');}catch{message('当前浏览器无法保存草稿');}});
+ function saveDraft(){
+  if(workspace.classList.contains('is-readonly-crf'))return false;
+  try{
+   draftMissingRequired=new Set([...fields.map((_,i)=>i),lymphIndex].filter(index=>fieldIsRequired(index)&&fieldIsEmpty(index)));
+   saveCrfRecord({state:'草稿',values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),draftMissingRequired:[...draftMissingRequired]},'保存草稿');
+   refreshDraftMissing();status.textContent='草稿';status.classList.remove('is-filled');setReadOnlyState('草稿');buttons[1].dataset.phase='submit';buttons[1].textContent='提交数据';
+   window.dispatchEvent(new Event('crf-state-change'));message('草稿已保存在当前浏览器');return true;
+  }catch{message('当前浏览器无法保存草稿');return false;}
+ }
+ buttons[0].addEventListener('click',saveDraft);
  buttons[1].textContent='提交数据';
  buttons[1].addEventListener('click',()=>{
   if (workspace.classList.contains('is-readonly-crf')) return;
   const missing=fields.find(f=>!f.value.trim());if(missing){missing.focus();message('请填写完整的必填字段');return;}
   if(activeCrf==='CT检查'&&!workspace.querySelector('input[name=lymph]:checked')){message('请选择是否伴淋巴结肿大');return;}
   draftMissingRequired.clear();refreshDraftMissing();
-  const record={values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),state:'已录入',draftMissingRequired:[]};
+  const record={values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),state:'已提交',draftMissingRequired:[]};
   try{saveCrfRecord(record,'提交数据');}catch{message('当前浏览器无法保存提交结果');return;}
-  status.textContent='已录入';status.classList.remove('is-filled');setReadOnlyState('已录入');window.dispatchEvent(new Event('crf-state-change'));message('数据已提交');
+  status.textContent='已提交';status.classList.remove('is-filled');setReadOnlyState('已提交');window.dispatchEvent(new Event('crf-state-change'));message('数据已提交');
  });
  fields.forEach(f=>f.addEventListener('input',()=>{buttons[1].dataset.phase='submit';buttons[1].textContent='提交数据';}));
 

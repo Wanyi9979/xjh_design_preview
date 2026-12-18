@@ -18,7 +18,7 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-cycle-head .count { flex: none; margin-left: auto; }
 .participant-overview-layout .data-crf-card { height: 34px; padding: 0 10px 0 24px; margin: 2px 0; background: transparent; font-size: 12px; border-radius: 4px; }
 .participant-overview-layout .data-crf-card[aria-selected=true] { color: var(--brand-primary); background: #eaf2ff; }
-.participant-overview-layout .data-add-visit { flex: none; height: 32px; margin-top: 12px; border: 1px solid #e1e8f2; border-radius: 5px; background: white; }
+.participant-overview-layout .data-add-visit { flex: none; height: 32px; margin-top: auto; border: 1px solid #e1e8f2; border-radius: 5px; background: white; }
 .participant-overview-layout .data-entry-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(280px, 46.3%) minmax(320px, 1fr); overflow: hidden; }
 .participant-overview-layout .data-form-panel { display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0; padding: 0; overflow: hidden; border-right: 1px solid #e8edf4; background: white; }
 .participant-overview-layout .data-form-head { flex: none; min-height: 48px; margin: 0; padding: 18px 24px 6px; gap: 12px; }
@@ -26,7 +26,9 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-form-head h3 { font-size: 14px; font-weight: 500; }
 .participant-overview-layout .data-entry-workspace .data-form-status { white-space: nowrap; font-size: 11px; color:#8996a8!important; }
 .participant-overview-layout .data-entry-workspace .data-form-status i { display:none; }
-.profile-data-context { flex: none; margin: 0; padding: 0 24px 8px; font-size: 11px; line-height: 14px; color: #8b99ac; border-bottom: 1px solid #edf0f5; }
+.profile-data-context { display: flex; flex: none; flex-wrap: wrap; align-items: start; gap: 2px 12px; margin: 0; padding: 0 24px 8px; font-size: 11px; line-height: 14px; color: #8b99ac; border-bottom: 1px solid #edf0f5; }
+.profile-data-amendment-hint { display: none; color: #26364b; }
+.is-amendable-crf .profile-data-amendment-hint { display: inline; }
 .profile-data-fields { flex: 1; min-height: 0; overflow: auto; padding: 30px 24px 22px; }
 .participant-overview-layout .data-form-row { margin: 0 0 22px; }
 .participant-overview-layout .data-form-row > label { font-size: 12px; font-weight: 400; margin-bottom: 8px; }
@@ -59,7 +61,9 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-state-filter select:focus-visible { outline:2px solid var(--brand-primary); outline-offset:1px; }
 #data-cycle-list [hidden], .crf-filter-empty[hidden] { display:none !important; }
 .crf-filter-empty { margin:12px 0; color:var(--text-muted); font-size:12px; text-align:center; }
-.data-entry-nav:has(.crf-filter-empty:not([hidden])) .data-crf-tree { flex:none; }
+.participant-overview-layout .data-entry-nav:has(.crf-filter-empty:not([hidden])) .data-crf-tree { display:none; }
+.participant-overview-layout .data-entry-nav:has(.crf-filter-empty:not([hidden])) .crf-filter-empty { display:flex; flex:1; min-height:0; flex-direction:column; align-items:center; justify-content:center; gap:12px; margin:0; padding:0 8px; color:var(--text-muted); font-size:12px; text-align:center; }
+.participant-overview-layout .crf-filter-empty-illustration { display:block; width:78px; height:78px; flex:none; }
 
 .participant-overview-layout .data-crf-card { display:flex; align-items:center; gap:8px; }
 .participant-overview-layout .data-crf-status-icon { display:block; flex:none; width:16px; height:16px; }
@@ -74,6 +78,7 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .entry-source { display:inline-flex; align-items:center; justify-content:flex-end; gap:8px; flex:none; height:22px; margin:0; padding:0; border:0; background:transparent; color:#168aef!important; font-size:12px; line-height:18px; text-align:right; white-space:nowrap; cursor:pointer; }
 .participant-overview-layout .entry-field-query { display:inline-grid; place-items:center; width:16px; height:20px; padding:0; border:0; background:transparent; cursor:pointer; }
 .participant-overview-layout .entry-field-query[hidden] { display:none; }
+.participant-overview-layout .entry-field-query.is-resolved img { filter:grayscale(1); opacity:.75; }
 .participant-overview-layout .entry-source[hidden] { display:none!important; }
 .participant-overview-layout .entry-source-choice { display:inline-flex; align-items:center; gap:4px; height:22px; margin:0; padding:0; border:0; background:transparent; color:#f79009; font-size:12px; line-height:18px; white-space:nowrap; cursor:pointer; }
 .participant-overview-layout .entry-source-choice[hidden] { display:none!important; }

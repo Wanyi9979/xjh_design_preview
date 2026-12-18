@@ -1,5 +1,5 @@
 /* Visit-scoped attachment processing. Unpublished batches never appear in a CRF rail. */
-window.createVisitMaterials=function({catalog,context,changed,focusPending,associateExisting,currentValues,clearCurrentPrefillFields,escape}){
+window.createVisitMaterials=function({catalog,context,changed,associateExisting,currentValues,clearCurrentPrefillFields,escape}){
   const params=new URLSearchParams(location.search);
   const scope=JSON.stringify([params.get('project')||'CT-2026-001',params.get('id')||'S001']);
   const items=new Map(),jobs=new Map(),batchResults=new Map(),chooser=document.createElement('input');
@@ -18,7 +18,7 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
   let timer;function notify(text){clearTimeout(timer);toast.textContent=text;toast.hidden=false;timer=setTimeout(()=>toast.hidden=true,5200);}
   const names=c=>catalog.visits[c][1].map(r=>r[0]);
   function canBatchUpload(c){
-    return names(c).some(name=>['未录入','已暂存'].includes(catalog.displayState(catalog.read(c,name))));
+    return names(c).some(name=>['未录入','草稿'].includes(catalog.displayState(catalog.read(c,name))));
   }
   const visible=c=>[...items.values()].filter(i=>i.cycle===c&&i.published&&i.phase!=='upload'&&i.phase!=='upload-error');
   function linksFor(item,cycle=item.cycle??context().cycle){
@@ -146,16 +146,27 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
     items.delete(item.id);
     update(item.cycle);
   }
-  async function replaceFile(item,file,reason){
-    await ready;
-    const previousUrl=item.url,entry={name:item.name,url:previousUrl,pdf:Boolean(item.pdf),oldFile:item.file,
-      actor:'个案姓名',reason,changedAt:new Date().toISOString()};
-    const updated={...item,file,name:file.name,pdf:/\.pdf$/i.test(file.name),
-      history:[...(item.history||[]),entry],phase:'done',published:true};
-    await persist([updated]);
-    const hydrated=hydrate(updated);
-    Object.assign(item,hydrated);items.set(item.id,item);update(item.cycle);
-    return previousUrl;
+  function replaceFile(item,name,file,reason,recognizedValues){
+    return saveMaterialChange(async()=>{
+      await ready;
+      const current=items.get(item.id)||item;
+      const links=linksFor(current,current.cycle);
+      if(!links.includes(name)||!collectingStates.has(associationState(name,current.cycle))||current.phase==='recognizing'||current.kind==='form')return null;
+      const remaining=links.filter(link=>link!==name);
+      const original=remaining.length?{...current,links:remaining}:null;
+      const entry={name:current.name,url:current.file?'':current.url,pdf:Boolean(current.pdf),oldFile:current.file,
+        actor:'个案姓名',reason,changedAt:new Date().toISOString()};
+      const updated={...current,id:original?'vm-replacement-'+crypto.randomUUID():current.id,links:[name],
+        file,name:file.name,pdf:/\.pdf$/i.test(file.name),recognizedValues,demo:false,example:false,
+        sourceChoiceRootId:current.sourceChoiceRootId||current.id,
+        history:[...(current.history||[]),entry],phase:'done',published:true};
+      await persist(original?[original,updated]:[updated]);
+      if(original)items.set(original.id,original);
+      const replacement=hydrate(updated);
+      items.set(replacement.id,replacement);
+      update(replacement.cycle);
+      return replacement;
+    });
   }
   const uploadIcon='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3m-4 4 4-4 4 4M3 12v4h14v-4"/></svg>';
   const bubble=document.createElement('div');
@@ -215,8 +226,8 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
     linkPopover.hidden=false;positionLinks();
   }
   function associationState(name,cycle){return catalog.displayState(catalog.read(cycle,name));}
-  const collectingStates=new Set(['未录入','已暂存']);
-  const submittedStates=new Set(['已录入','已SDV','已电子签名']);
+  const collectingStates=new Set(['未录入','草稿']);
+  const submittedStates=new Set(['已提交','已SDV','已电子签名']);
   function canChangeAssociation(state,linked){return collectingStates.has(state)||(!linked&&submittedStates.has(state));}
   function openAssociationEditor(item,afterSave){
     const cycle=item.cycle??context().cycle;
@@ -346,10 +357,9 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
     const detail=failed||unmatched
       ?'已关联 '+linked+' 份，待关联 '+unmatched+' 份'+(failed?'，失败 '+failed+' 份':'')
       :'本次上传的 '+linked+' 份资料已全部关联';
-    const view=unmatched?'<button type="button" data-batch-action="pending">查看待关联资料 ›</button>':'';
     const retry=failed?'<button type="button" data-batch-action="retry">重新处理失败资料</button>':'';
     return '<strong><span class="vm-batch-symbol '+(failed?'is-warning':'')+'" aria-hidden="true">'+(failed?'!':'✓')+
-      '</span>'+heading+'</strong><p>'+detail+'</p>'+(view||retry?'<div class="vm-batch-actions">'+view+retry+'</div>':'');
+      '</span>'+heading+'</strong><p>'+detail+'</p>'+(retry?'<div class="vm-batch-actions">'+retry+'</div>':'');
   }
   function syncBubble(){
     if(openCycle===null)return;
@@ -402,7 +412,6 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
     const action=event.target.closest('[data-batch-action]')?.dataset.batchAction;
     if(openCycle===null)return;
     const c=openCycle;
-    if(action==='pending'){closeBubble();focusPending(c);}
     if(action==='retry')retryBatch(c);
     if(action==='upload'){
       closeBubble();
@@ -572,7 +581,7 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
   }
   function get(c,n){
     return visible(c).filter(i=>linksFor(i,c).includes(n)&&
-      (!i.example||i.phase!=='recognizing'||catalog.displayState(catalog.read(c,n))==='已暂存'));
+      (!i.example||i.phase!=='recognizing'||catalog.displayState(catalog.read(c,n))==='草稿'));
   }
   function linkedInOrder(c,n,base){
     const linked=get(c,n);
@@ -590,5 +599,5 @@ window.createVisitMaterials=function({catalog,context,changed,focusPending,assoc
       (secondaryGroups?'<div class="vm-secondary-groups">'+secondaryGroups+'</div>':'')+'</div>';
   }
   function edit(i,stage,afterSave){openAssociationEditor(i,afterSave);}
-  return {tree,rail,edit,showLinks,retry,process,linkedInOrder,otherLinked,pending,items,remove,replaceFile,quickToggleCurrent,linksFor,canChangeAssociation};
+  return {ready,tree,rail,edit,showLinks,retry,process,linkedInOrder,otherLinked,pending,items,remove,replaceFile,quickToggleCurrent,linksFor,canChangeAssociation};
 };

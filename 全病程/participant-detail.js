@@ -49,7 +49,7 @@
     .sort((a, b) => visitOrder(a.name) - visitOrder(b.name) || a.plannedDate.localeCompare(b.plannedDate));
   let selectedVisitId = journeys.find(v => v.id === params.get('visitId') || v.aliasVisitIds?.includes(params.get('visitId')))?.id || journeys.find(v => ['activated', 'partial'].includes(store.status(v)))?.id || journeys[0]?.id;
   let scopedController, followController;
-  let crfCollectionFilter = '', crfEntryFilter = '', crfQuery = '';
+  let crfCollectionFilter = '', crfEntryFilter = '', crfHasQueryFilter = '', crfQuery = '';
   let crfPage = 1;
   const crfPageSize = 5;
   let visitTaskView = 'collection';
@@ -58,8 +58,8 @@
   journeyView.innerHTML = `<aside class="profile-cycle-nav"><div class="profile-section-heading"><h3>访视周期</h3><span>${journeys.length} 次</span></div><div data-profile-cycles></div></aside>
     <div class="profile-visit-content"><section class="profile-info-section profile-visit-card"><div class="profile-card-heading"><h3>基本信息</h3></div><div class="profile-info-body" data-profile-summary></div></section>
       <section class="profile-crf-section profile-visit-card"><div class="profile-card-heading"><h3>访视数据</h3><span data-profile-crf-count hidden></span>
-        </div><div class="profile-crf-filters" role="group" aria-label="CRF表单筛选"><select data-crf-collection aria-label="执行状态"><option value="">执行状态</option><option value="pending">待完成</option><option value="done">已完成</option><option value="inactive">未开始</option></select><select data-crf-entry aria-label="录入状态"><option value="">录入状态</option>${crfCatalog.states.map(state=>`<option>${escape(state)}</option>`).join('')}</select><input type="search" data-crf-search aria-label="搜索表单名称" placeholder="搜索表单名称"><button type="button" data-crf-reset>重置</button></div>
-        <div class="profile-crf-table-wrap"><table class="profile-crf-table"><thead><tr><th>CRF 表单</th><th>执行状态</th><th>录入状态</th><th>操作</th></tr></thead><tbody data-profile-crf-rows></tbody></table></div><nav class="directory-pagination profile-crf-pagination" aria-label="CRF列表分页" data-crf-pagination></nav>
+        </div><div class="profile-crf-filters" role="group" aria-label="CRF表单筛选"><select data-crf-collection aria-label="执行状态"><option value="">执行状态</option><option value="pending">待完成</option><option value="done">已完成</option><option value="inactive">未开始</option></select><select data-crf-entry aria-label="CRF状态"><option value="">CRF状态</option>${crfCatalog.states.map(state=>`<option>${escape(state)}</option>`).join('')}</select><select data-crf-has-query aria-label="存在质疑"><option value="">存在质疑</option><option value="yes">是</option><option value="no">否</option></select><input type="search" data-crf-search aria-label="搜索表单名称" placeholder="搜索表单名称"><button type="button" data-crf-reset>重置</button></div>
+        <div class="profile-crf-table-wrap"><table class="profile-crf-table"><thead><tr><th>CRF 表单</th><th>执行状态</th><th>CRF状态</th><th>操作</th></tr></thead><tbody data-profile-crf-rows></tbody></table></div><nav class="directory-pagination profile-crf-pagination" aria-label="CRF列表分页" data-crf-pagination></nav>
       </section>
       <section class="profile-task-management profile-visit-card"><div class="profile-card-heading"><h3>任务管理</h3><div class="profile-task-switch" role="tablist" aria-label="任务管理类型"><button type="button" id="profile-collection-tab" role="tab" data-profile-task-view="collection" aria-selected="true" aria-controls="profile-collection-panel">采集任务 <span data-profile-task-count></span></button><button type="button" id="profile-followup-tab" role="tab" data-profile-task-view="followup" aria-selected="false" aria-controls="profile-followup-panel" tabindex="-1">跟进任务 <span data-profile-follow-count></span></button></div></div>
         <div id="profile-collection-panel" role="tabpanel" aria-labelledby="profile-collection-tab" data-profile-task-panel="collection"><div data-profile-tasks></div></div>
@@ -105,14 +105,16 @@
     }).join('');
   }
   function resetCrfFilters(){
-    crfCollectionFilter='';crfEntryFilter='';crfQuery='';crfPage=1;
+    crfCollectionFilter='';crfEntryFilter='';crfHasQueryFilter='';crfQuery='';crfPage=1;
     journeyView.querySelector('[data-crf-collection]').value='';
     journeyView.querySelector('[data-crf-entry]').value='';
+    journeyView.querySelector('[data-crf-has-query]').value='';
     journeyView.querySelector('[data-crf-search]').value='';
   }
   journeyView.querySelector('.profile-crf-filters').addEventListener('change',event=>{
     if(event.target.matches('[data-crf-collection]'))crfCollectionFilter=event.target.value;
     if(event.target.matches('[data-crf-entry]'))crfEntryFilter=event.target.value;
+    if(event.target.matches('[data-crf-has-query]'))crfHasQueryFilter=event.target.value;
     crfPage=1;renderCrfRows();
   });
   journeyView.querySelector('[data-crf-search]').addEventListener('input',event=>{crfQuery=event.target.value.trim().toLowerCase();crfPage=1;renderCrfRows();});
@@ -135,13 +137,25 @@
   function renderCrfRows() {
     const original = journeys.find(v=>v.id===selectedVisitId);
     if (!original) return;
-    const visit = store.apply(original), crfs = visitCrfs(visit), ongoing = ['activated','partial'].includes(store.status(visit));
+    const visit = store.apply(original), crfs = visitCrfs(visit).map(crf=>({
+      ...crf, queryCount: crfCatalog.pendingQueryFields(crf.cycle,crf.name,crf.dataState).size
+    }));
+    const querySummary = journeyView.querySelector('[data-visit-query-summary]');
+    if (querySummary) {
+      const count = crfs.reduce((total, crf) => total + crf.queryCount, 0);
+      querySummary.querySelector('[data-visit-query-count]').textContent = count;
+      querySummary.setAttribute('aria-label', `待处理质疑 ${count} 个字段`);
+      querySummary.hidden = count === 0;
+    }
     journeyView.querySelector('[data-profile-crf-count]').textContent = `共 ${crfs.length} 项`;
     // Reserve the tallest CRF tab, capped at one five-row page.
     journeyView.querySelector('.profile-crf-section').style.setProperty('--profile-list-body-height', `${Math.max(180, Math.min(5, crfs.length) * 51)}px`);
     const filtered=crfs.filter(crf=>{
       const collection=crf.done?'done':store.status(visit)==='inactive'?'inactive':'pending';
-      return (!crfCollectionFilter||collection===crfCollectionFilter)&&(!crfEntryFilter||crf.dataState===crfEntryFilter)&&(!crfQuery||crf.name.toLowerCase().includes(crfQuery));
+      return (!crfCollectionFilter||collection===crfCollectionFilter)
+        && (!crfEntryFilter||crf.dataState===crfEntryFilter)
+        && (!crfHasQueryFilter||(crf.queryCount>0)===(crfHasQueryFilter==='yes'))
+        && (!crfQuery||crf.name.toLowerCase().includes(crfQuery));
     });
     const pages = Math.max(1, Math.ceil(filtered.length / crfPageSize));
     crfPage = Math.min(crfPage, pages);
@@ -153,8 +167,7 @@
     table.innerHTML=rows.map(crf=>{
       const execution=executionLabels[results[crf.name]?.type]||
         (crf.done?'已完成':store.status(visit)==='inactive'?'未开始':'待完成');
-      const count=crfCatalog.pendingQueryFields(crf.cycle,crf.name,crf.dataState).size;
-      const badge=count?crfCatalog.queryBadge(count).outerHTML:'';
+      const badge=crf.queryCount?crfCatalog.queryBadge(crf.queryCount).outerHTML:'';
       return `<tr>
         <td>${escape(crf.name)}</td>
         <td><span class="profile-crf-state ${crf.done?'is-done':''}">${execution}</span>${collectionDetails(visit,crf)}</td>
@@ -171,7 +184,7 @@
     const original = journeys.find(v => v.id === selectedVisitId);
     if (!original) {journeyView.querySelector('[data-profile-summary]').innerHTML = '<p class="profile-empty">暂无访视周期</p>';return;}
     const visit = store.apply(original), state = store.status(visit), ongoing = ['activated','partial'].includes(state);
-    const crfs = visitCrfs(visit), completed=crfs.filter(crf=>['已暂存','已录入','已SDV','已电子签名','已冻结'].includes(crf.dataState)).length;
+    const crfs = visitCrfs(visit), completed=crfs.filter(crf=>['草稿','已提交','已SDV','已电子签名','已冻结'].includes(crf.dataState)).length;
     const tasks=relatedTasks(visit),executionTasks=tasks.filter(task=>task.kind==='execute'),executed=executionTasks.filter(task=>task.state==='done').length;
     const period=store.windowStatus(visit,today), days=window.workbenchTaskPolicy.dayDifference(visit.windowEnd,today);
     const periodLabel={upcoming:'未到窗口',window:'窗口期内',overdue:`已超窗 ${days} 天`}[period];
@@ -179,7 +192,7 @@
     const secondary=ongoing?[...(visit.appointmentDate?[action('book','调整预约')]:[]),action('followup','添加跟进'),action('terminate','终止访视')]:[];
     const primary=ongoing?action(visit.appointmentDate?'execute':'book',visit.appointmentDate?'执行访视':'预约访视',true):state==='inactive'?action('activate','激活访视',true):'';
     journeyView.querySelector('[data-profile-summary]').innerHTML=`
-      <header class="profile-visit-title"><div><h2>${escape(visit.name)}</h2><span class="profile-version">${escape(visit.protocolVersion)}</span><span class="profile-status ${state}">${store.statusLabels[state]}</span></div><div class="profile-visit-actions">${primary}${secondary.length?`<details class="profile-visit-more"><summary>更多 ⋯</summary><div>${secondary.join('')}</div></details>`:''}</div></header>
+      <header class="profile-visit-title"><div><h2>${escape(visit.name)}</h2><span class="profile-version">${escape(visit.protocolVersion)}</span><span class="profile-status ${state}">${store.statusLabels[state]}</span><span class="profile-visit-query-summary" data-visit-query-summary role="img" hidden><span class="profile-visit-query-icon" aria-hidden="true"><img src="figma-clinical-assets/visit-query-badge-icon.svg" alt=""></span><span aria-hidden="true">待处理质疑<span data-visit-query-count>0</span></span></span></div><div class="profile-visit-actions">${primary}${secondary.length?`<details class="profile-visit-more"><summary>更多 ⋯</summary><div>${secondary.join('')}</div></details>`:''}</div></header>
       <div class="profile-visit-overview"><div class="profile-progress-summaries">${progressRing('collection','访视执行',crfs.filter(crf=>crf.done).length,crfs.length)}${progressRing('crf','数据录入',completed,crfs.length)}${progressRing('tasks','任务执行',executed,executionTasks.length)}</div><dl class="profile-visit-facts"><div><dt>计划日期</dt><dd>${escape(visit.plannedDate)}</dd></div><div class="profile-fact-window"><dt>允许访视窗口 ${periodLabel?`<span class="profile-window ${period}">${periodLabel}</span>`:''}</dt><dd>${visit.noWindow?'暂无窗口':`${escape(visit.windowStart)} ～ ${escape(visit.windowEnd)}`}</dd></div><div><dt>预约日期</dt><dd>${escape(visit.appointmentDate||'未预约')}</dd></div><div class="profile-fact-actual"><dt>访视日期</dt><dd>${escape(visit.actualDate||'-')}</dd></div></dl></div>
 
       ${visit.terminationReason?`<p class="profile-visit-note">终止原因：${escape(visit.terminationReason)}</p>`:''}`;

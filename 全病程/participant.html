@@ -38,7 +38,7 @@
 <script src="dialog-focus.js"></script><script src="required-fields.js?v=1"></script>
 <script src="demo-participant-identity.js?v=1"></script><script src="visit-protocols.js?v=demo-identity-1"></script>
 <script src="shared-scope.js?v=platform-index-5"></script><script src="app-shell.js?v=platform-index-5"></script><link rel="stylesheet" href="aggregate-navigation.css?v=scope-transition-3">
-<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=required-markers-2"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=shared-query-dialog-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=multi-source-choice-2"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=visit-facts-spacing-31"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script><script src="requirements-entry.js?v=3" defer></script>
+<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=required-markers-2"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=shared-query-dialog-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=amendment-hint-1"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=overview-query-badge-3"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script><script src="requirements-entry.js?v=3" defer></script>
 </head>
 <body>
   
@@ -52,6 +52,7 @@
 <script src="research-data.js?v=concrete-visit-names-5"></script>
 <script src="clinical-visit-store.js?v=date-only-item-plan-13"></script>
 <script src="participant-directory-data.js?v=enrollment-number-4"></script>
+<script src="clinical-query-dialogs.js?v=2"></script>
   <script>
 const params = new URLSearchParams(location.search);
 const demoIdentity = window.demoParticipantIdentity;
@@ -97,14 +98,14 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
     }
     const crfExamples={
       '0:生命体征':{state:'已SDV',values:['2026/07/15','36.6','72','118/76'],radios:[]},
-      '0:血常规':{state:'已录入',values:['2026/07/15','6.0','125','210'],radios:[]},
-      '0:实验室检查':{state:'已暂存',values:['2026/07/15','正常','肝肾功能未见异常','复核中'],radios:[]},
+      '0:血常规':{state:'已提交',values:['2026/07/15','6.0','125','210'],radios:[]},
+      '0:实验室检查':{state:'草稿',values:['2026/07/15','正常','肝肾功能未见异常','复核中'],radios:[]},
       '0:心电图':{state:'无需录入',values:[],radios:[]},
       '1:生命体征':{state:'已电子签名',values:['2026/07/20','36.8','76','120/80'],radios:[]},
       '1:不良事件':{state:'已冻结',values:['2026/07/20','轻度恶心','已缓解','无需额外处理'],radios:[false,true]},
       '1:用药记录':{state:'未录入',values:[],radios:[]},
-      '2:CT检查':{state:'已暂存',values:['2026/07/20','','1','右肺中叶结节，考虑占位性病变，建议结合临床。'],radios:[false,true]},
-      '2:实验室检查':{state:'已录入',values:['2026/07/20','正常','肝肾功能正常','无异常'],radios:[]},
+      '2:CT检查':{state:'草稿',values:['2026/07/20','','1','右肺中叶结节，考虑占位性病变，建议结合临床。'],radios:[false,true]},
+      '2:实验室检查':{state:'已提交',values:['2026/07/20','正常','肝肾功能正常','无异常'],radios:[]},
       '2:体格检查':{state:'未录入',values:[],radios:[]}
     };
     const crfSaved=(cycle,name)=>{try{
@@ -113,39 +114,47 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
       // Older manual collection marks must not imply that data entry was submitted.
       if(record.state==='已完成'&&(record.history||[]).some(item=>item.action==='手动标记完成')){
         const entryAction=[...(record.history||[])].reverse().find(item=>['完成同步','提交数据','保存草稿'].includes(item.action));
-        return {...record,state:entryAction?{'完成同步':'已完成','提交数据':'待同步','保存草稿':'已暂存'}[entryAction.action]:(record.values||[]).some(Boolean)?'已暂存':''};
+        return {...record,state:entryAction?{'完成同步':'已完成','提交数据':'待同步','保存草稿':'草稿'}[entryAction.action]:(record.values||[]).some(Boolean)?'草稿':''};
       }
       return record;
     }catch{return crfExamples[cycle+':'+name]||{};}};
-    const crfStates = ['未录入','已暂存','无需录入','已录入','已SDV','已电子签名','已冻结'];
+    const crfStates = ['未录入','草稿','无需录入','已提交','已SDV','已电子签名','已冻结'];
+    const crfIconNames = {'草稿':'已暂存','已提交':'已录入'};
     for (const state of crfStates) {
       document.getElementById('crf-state-filter').add(new Option(state,state));
     }
     function crfDisplayState(record) {
-      const aliases = {'待录入':'未录入', '未完成':'未录入', '草稿':'已暂存', '待提交':'已暂存', '待同步':'已录入', '已完成':'已录入', '已提交':'已录入', '已 SDV':'已SDV'};
+      const aliases = {'待录入':'未录入', '未完成':'未录入', '已暂存':'草稿', '待提交':'草稿', '待同步':'已提交', '已完成':'已提交', '已录入':'已提交', '已 SDV':'已SDV'};
       const state = aliases[record.state] || record.state;
       if (crfStates.includes(state)) return state;
       const history = record.history || [];
-      if (history.some(item => ['提交数据','完成同步'].includes(item.action))) return '已录入';
-      if (history.some(item => item.action === '保存草稿')) return '已暂存';
+      if (history.some(item => ['提交数据','完成同步'].includes(item.action))) return '已提交';
+      if (history.some(item => item.action === '保存草稿')) return '草稿';
       const saved = record.values?.some(value => String(value || '').trim()) || record.radios?.some(Boolean);
-      return saved ? '已暂存' : '未录入';
+      return saved ? '草稿' : '未录入';
     }
     const screeningQueries = [
       {form:'生命体征', field:1, queryId:'query-002'},
       {form:'生命体征', field:3, queryId:'query-001'},
       {form:'血常规', field:2, queryId:'query-003'}
     ];
-    function pendingQueryFields(cycle, form, state=crfDisplayState(crfSaved(cycle,form))) {
+    function queryFields(cycle, form, state=crfDisplayState(crfSaved(cycle,form))) {
       const fields = new Map();
       if (id !== 'S001' || params.get('project') !== 'CT-2026-001' ||
           !/筛选/.test(entryGroups[cycle]?.[0] || '') ||
-          !['已录入','已SDV','已电子签名','已冻结'].includes(state)) return fields;
+          !['已提交','已SDV','已电子签名','已冻结'].includes(state)) return fields;
       for (const q of screeningQueries) {
-        if (q.form === form && !fields.has(q.field) && !localStorage.getItem('journey-v2-query-resolution:'+q.queryId))
-          fields.set(q.field,q.queryId);
+        if (q.form !== form) continue;
+        const resolved = Boolean(window.clinicalQueryDialogs.storedResolution(q));
+        if (!fields.has(q.field) || (!resolved && fields.get(q.field).resolved)) {
+          fields.set(q.field, { queryId: q.queryId, resolved });
+        }
       }
       return fields;
+    }
+    function pendingQueryFields(cycle, form, state) {
+      return new Map([...queryFields(cycle, form, state)]
+        .filter(([, query]) => !query.resolved).map(([field, query]) => [field, query.queryId]));
     }
     function crfQueryBadge(count) {
       const badge = document.createElement('span');
@@ -168,7 +177,7 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
     }
     function renderDataEntry(){
       const list=document.getElementById('data-cycle-list');if(!list)return;
-      list.innerHTML=entryGroups.map((g,gi)=>({g,gi})).sort((a,b)=>overviewVisitNames?overviewVisitNames.indexOf(a.g[0])-overviewVisitNames.indexOf(b.g[0]):a.gi-b.gi).map(({g,gi})=>'<div class="data-cycle-group"><button class="data-cycle-head" type="button" aria-expanded="true"><span class="data-caret"></span><span class="data-cycle-name">'+g[0]+'</span></button>'+g[1].map(item=>{const record=crfSaved(gi,item[0]);const state=crfDisplayState(record);return '<button class="data-crf-card" type="button" aria-label="'+item[0]+'，'+state+'" aria-selected="'+(gi===selectedDataEntry&&item[0]===selectedCrfName)+'" data-data-visit="'+gi+'" data-crf="'+item[0]+'" data-state="'+state+'"><img class="data-crf-status-icon" src="figma-clinical-assets/crf-status/'+encodeURIComponent(state)+'.svg" alt="" width="22" height="22"><span>'+item[0]+'</span></button>';}).join('')+'</div>').join('');
+      list.innerHTML=entryGroups.map((g,gi)=>({g,gi})).sort((a,b)=>overviewVisitNames?overviewVisitNames.indexOf(a.g[0])-overviewVisitNames.indexOf(b.g[0]):a.gi-b.gi).map(({g,gi})=>'<div class="data-cycle-group"><button class="data-cycle-head" type="button" aria-expanded="true"><span class="data-caret"></span><span class="data-cycle-name">'+g[0]+'</span></button>'+g[1].map(item=>{const record=crfSaved(gi,item[0]);const state=crfDisplayState(record);return '<button class="data-crf-card" type="button" aria-label="'+item[0]+'，'+state+'" aria-selected="'+(gi===selectedDataEntry&&item[0]===selectedCrfName)+'" data-data-visit="'+gi+'" data-crf="'+item[0]+'" data-state="'+state+'"><img class="data-crf-status-icon" src="figma-clinical-assets/crf-status/'+encodeURIComponent(crfIconNames[state] || state)+'.svg?v=blue-linear-2" alt="" width="22" height="22"><span>'+item[0]+'</span></button>';}).join('')+'</div>').join('');
       list.querySelectorAll('.data-cycle-name').forEach(label=>label.title=label.textContent);
       refreshQueryCounts();
       document.getElementById('data-entry-title').textContent='CRF：'+selectedCrfName;
@@ -176,22 +185,23 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
     }
     window.addEventListener('crf-state-change',renderDataEntry);
     window.addEventListener('storage',event=>{if(event.key?.startsWith('journey-v2-query-resolution:'))refreshQueryCounts();});
-    function openDataEntry(index=2,crf){selectedDataEntry=entryGroups[index]?index:2;selectedCrfName=crf||entryGroups[selectedDataEntry][1][0][0];renderDataEntry();setActiveMainTab('访视管理');document.querySelector('.data-crf-card[aria-selected="true"]')?.scrollIntoView({block:'nearest'});}
+    function requestDataEntry(index,crf,after){const cycle=entryGroups[index]?index:2,name=crf||entryGroups[cycle][1][0][0];if(cycle!==selectedDataEntry||name!==selectedCrfName){selectedDataEntry=cycle;selectedCrfName=name;renderDataEntry();}after?.();}
+    function openDataEntry(index=2,crf){requestDataEntry(index,crf,()=>{setActiveMainTab('访视管理');document.querySelector('.data-crf-card[aria-selected="true"]')?.scrollIntoView({block:'nearest'});});}
     window.openLinkedCrf=(cycle,name)=>{if(!['血常规','生命体征'].includes(name))return;if(!entryGroups[cycle])entryGroups[cycle]=[visitData[cycle]?.[0]||'筛选期',[]];if(!entryGroups[cycle][1].some(item=>item[0]===name))entryGroups[cycle][1].push([name,'']);openDataEntry(cycle,name);};
-    document.getElementById('data-cycle-list')?.addEventListener('click',e=>{const button=e.target.closest('[data-data-visit]');if(!button)return;selectedDataEntry=Number(button.dataset.dataVisit);selectedCrfName=button.dataset.crf;renderDataEntry();});
+    document.getElementById('data-cycle-list')?.addEventListener('click',e=>{const button=e.target.closest('[data-data-visit]');if(!button)return;requestDataEntry(Number(button.dataset.dataVisit),button.dataset.crf);});
     function saveCrf(cycle,name,record) {
       localStorage.setItem('journey-v2-clinical-entry-draft-'+params.get('project')+':'+params.get('id')+':'+cycle+':'+name,JSON.stringify(record));
       return record;
     }
-    window.participantCrfCatalog = {visits:entryGroups, read:crfSaved, save:saveCrf, displayState:crfDisplayState, states:crfStates, open:openDataEntry, pendingQueryFields, queryBadge:crfQueryBadge, refreshQueryCounts};
+    window.participantCrfCatalog = {visits:entryGroups, read:crfSaved, save:saveCrf, displayState:crfDisplayState, states:crfStates, open:openDataEntry, queryFields, pendingQueryFields, queryBadge:crfQueryBadge, refreshQueryCounts};
     renderDataEntry();
 </script>
-<link rel="stylesheet" href="visit-materials.css?v=15"><script src="visit-document-text.js"></script><script src="visit-materials.js?v=material-groups-2"></script><script src="data-entry.js?v=material-groups-3"></script>
+<link rel="stylesheet" href="visit-materials.css?v=15"><script src="visit-document-text.js?v=replacement-ocr-1"></script><script src="visit-materials.js?v=current-crf-replacement-4"></script><script src="data-entry.js?v=current-crf-replacement-4"></script>
 <script src="source-data.js?v=quiet-open-1"></script>
 <link rel="stylesheet" href="participant-task-create.css?v=1"><script src="task-template-catalog.js?v=1"></script><script src="participant-task-schedule.js?v=1"></script><script src="participant-task-create.js?v=direct-issue-2"></script><script src="participant-tasks.js?v=ended-tasks-25"></script>
 <script src="workbench-task-policy.js?v=ended-tasks-25"></script><script src="workbench-task-dialogs.js?v=fixed-visit-date-31"></script>
-<script src="participant-detail.js?v=overview-entry-progress-6"></script>
-<script src="participant-data-layout.js?v=structured-entry-2"></script>
+<script src="participant-detail.js?v=crf-status-3"></script>
+<script src="participant-data-layout.js?v=amendment-hint-1"></script>
 <script src="participant-actions.js?v=crf-filter-9"></script><script src="global-participant-search.js?v=scope-reconciliation-3"></script>
 <script src="aggregate-navigation.js?v=platform-index-9"></script><script src="table-actions.js?v=1"></script></body>
 </html>

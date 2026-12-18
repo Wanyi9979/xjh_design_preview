@@ -23,6 +23,8 @@ html[data-workbench-style=figma] .wb1-layout .wb1-task-workspace .wb-summary-que
 .wb-query-facts dt { flex:none; color:rgba(0,5,29,.45); }
 .wb-query-facts dd { margin:0; overflow-wrap:anywhere; color:rgba(0,5,9,.89); }
 .wb-query-facts a { color:var(--brand-primary); }
+.wb-query-facts .wb-query-history-link { text-decoration:underline; text-underline-offset:2px; }
+dialog.wb-query-resolution, dialog[data-query-history-dialog] { background:#fff; }
 .wb-query-resolution select:required:invalid,
 .wb-query-resolution select option[value=""],
 .wb-query-resolution textarea::placeholder { color:var(--text-muted); opacity:1; }
