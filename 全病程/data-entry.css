@@ -38,3 +38,12 @@ dialog.entry-reference-dialog{width:min(920px,calc(100vw - 40px))!important}.ent
 .entry-reference-dialog .entry-ai-context{grid-template-columns:40px minmax(0,1fr);}
 .entry-reference-card.is-ai-card .entry-ai-card-meta{padding-top:3px;}
 .entry-reference-card.is-selected .entry-reference-toggle::before{content:"";position:absolute;left:50%;top:46%;right:auto;bottom:auto;width:6px;height:10px;border:solid var(--surface-content);border-width:0 1.5px 1.5px 0;border-radius:0;background:transparent;transform:translate(-50%,-50%) rotate(45deg);font-size:0;line-height:0;}
+#entry-file-replacement .entry-replace-drop {
+  background: #f2f4f7;
+}
+#entry-file-replacement .entry-replace-file:empty,
+#entry-file-replacement .entry-replace-error:empty {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}

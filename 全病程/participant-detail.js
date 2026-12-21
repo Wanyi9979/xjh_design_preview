@@ -89,18 +89,23 @@
       const linked = online.filter(task => [task.formName, task.name].some(value => String(value || '').replace(/表单|表|\s/g, '') === name.replace(/表单|表|\s/g, '')));
       const handling=store.itemExecutionResults(visit)[name];
       const done = handling?.type ? handling.type==='done' : (!Object.keys(visit.itemResults||{}).length&&visit.partialHandling?.type!=='none'&&store.status(visit) === 'completed') || (visit.completedItems || []).includes(name) || record.state === '已完成' || linked.some(task => task.state === 'done');
-      return {name, cycle, done, record, dataState: crfCatalog.displayState(record)};
+      const dataState = crfCatalog.displayState(record);
+      const queryCount = crfCatalog.pendingQueryFields(cycle, name, dataState).size;
+      return {name, cycle, done, record, dataState, queryCount};
     });
   }
+  const countVisitQueries = crfs => crfs.reduce((total, crf) => total + crf.queryCount, 0);
   function renderCycleNav() {
     cycleNav.innerHTML = journeys.map(original => {
       const visit = store.apply(original), state = store.status(visit), crfs = visitCrfs(visit);
       const completed = crfs.filter(crf=>crf.done).length;
       const associated = relatedTasks(visit);
       const processed = associated.filter(task => task.kind==='draft' ? ['issued','none'].includes(task.state) : ['done','none'].includes(task.state)).length;
+      const queryCount = countVisitQueries(crfs);
+      const queryBadge = queryCount ? crfCatalog.queryBadge(queryCount).outerHTML : '';
       return `<button type="button" class="profile-cycle" data-profile-cycle="${escape(visit.id)}" aria-pressed="${selectedVisitId === visit.id}">
         <span class="profile-cycle-top"><span class="profile-status ${state}">${store.statusLabels[state]}</span><span>${escape(visit.plannedDate.slice(5).replace('-', '/'))}</span></span>
-        <strong>${escape(visit.name)}</strong><small class="profile-cycle-progress"><span>CRF ${completed}/${crfs.length}</span><span>关联任务 ${processed}/${associated.length}</span></small>
+        <strong>${escape(visit.name)}</strong><small class="profile-cycle-progress"><span>CRF ${completed}/${crfs.length}</span><span>任务 ${processed}/${associated.length}</span>${queryBadge}</small>
       </button>`;
     }).join('');
   }
@@ -137,12 +142,10 @@
   function renderCrfRows() {
     const original = journeys.find(v=>v.id===selectedVisitId);
     if (!original) return;
-    const visit = store.apply(original), crfs = visitCrfs(visit).map(crf=>({
-      ...crf, queryCount: crfCatalog.pendingQueryFields(crf.cycle,crf.name,crf.dataState).size
-    }));
+    const visit = store.apply(original), crfs = visitCrfs(visit);
     const querySummary = journeyView.querySelector('[data-visit-query-summary]');
     if (querySummary) {
-      const count = crfs.reduce((total, crf) => total + crf.queryCount, 0);
+      const count = countVisitQueries(crfs);
       querySummary.querySelector('[data-visit-query-count]').textContent = count;
       querySummary.setAttribute('aria-label', `待处理质疑 ${count} 个字段`);
       querySummary.hidden = count === 0;
@@ -184,7 +187,8 @@
     const original = journeys.find(v => v.id === selectedVisitId);
     if (!original) {journeyView.querySelector('[data-profile-summary]').innerHTML = '<p class="profile-empty">暂无访视周期</p>';return;}
     const visit = store.apply(original), state = store.status(visit), ongoing = ['activated','partial'].includes(state);
-    const crfs = visitCrfs(visit), completed=crfs.filter(crf=>['草稿','已提交','已SDV','已电子签名','已冻结'].includes(crf.dataState)).length;
+    const crfs = visitCrfs(visit);
+    const completed = crfs.filter(crf => crfCatalog.isEntryComplete(crf.dataState)).length;
     const tasks=relatedTasks(visit),executionTasks=tasks.filter(task=>task.kind==='execute'),executed=executionTasks.filter(task=>task.state==='done').length;
     const period=store.windowStatus(visit,today), days=window.workbenchTaskPolicy.dayDifference(visit.windowEnd,today);
     const periodLabel={upcoming:'未到窗口',window:'窗口期内',overdue:`已超窗 ${days} 天`}[period];
@@ -276,9 +280,14 @@
     if (key === 'execute') window.workbenchTaskDialogs.executeVisit(item);
     else window.workbenchTaskDialogs.appointment(item, key);
   });
-  window.addEventListener('participant-query-resolution', () => { if (!journeyView.hidden) renderCrfRows(); });
+  function refreshVisitQueries() {
+    if (journeyView.hidden) return;
+    renderCycleNav();
+    renderCrfRows();
+  }
+  window.addEventListener('participant-query-resolution', refreshVisitQueries);
   window.addEventListener('storage', event=>{
-    if(event.key?.startsWith('journey-v2-query-resolution:')&&!journeyView.hidden)renderCrfRows();
+    if(event.key?.startsWith('journey-v2-query-resolution:'))refreshVisitQueries();
   });
   window.workbenchTaskDialogs.setRefresh(()=>{});
   window.addEventListener('crf-state-change',()=>{if(!journeyView.hidden){renderCycleNav();renderVisitSummary();}});

@@ -186,7 +186,7 @@
  function railMarkup(){
    const scope=activeCycle+':'+activeCrf,oldRail=panel.querySelector('.vm-rail');
    const expanded=new Set(oldRail?.dataset.scope===scope?[...oldRail.querySelectorAll('[data-material-group][open]')].map(group=>group.dataset.materialGroup):[]);
-   return '<div class="entry-rail vm-rail" aria-label="资料列表" data-scope="'+escape(scope)+'">'+(isFrozen()?'':'<button class="entry-add" data-action="upload" data-caption="'+(isSubmitted()?'补充':'上传')+'" aria-label="'+(isSubmitted()?'补充资料':'继续上传资料')+'">＋</button>')+
+   return '<div class="entry-rail vm-rail" aria-label="资料列表" data-scope="'+escape(scope)+'">'+(isFrozen()?'':'<button class="entry-add" data-action="upload" data-caption="上传" aria-label="上传资料">＋</button>')+
      materials.rail(activeCycle,activeCrf,activeFiles(),expanded)+referenceButton()+'</div>';
  }
  function refreshMaterialRail(){
@@ -270,7 +270,7 @@
  const sourceLabel=current.kind==='form'?current.name:current.referenced?'关联全病程已有数据':'直接上传';
  const sourcePlanId=current.sourcePlanId||(current.kind==='form'?'survey':'');
  const sourceMarkup=sourcePlanId?`<a class="entry-material-source entry-material-source-link" href="${escape(sourceDataHref(sourcePlanId,current.sourceRecordId))}" target="_blank" rel="noopener" title="在新窗口打开对应访视计划">来源：${escape(sourceLabel)}</a>`:`<div class="entry-material-source">来源：${escape(sourceLabel)}</div>`;
- panel.innerHTML=`${current.demo||current.referenced||current.managed||current.supplement?'':'<div class="entry-notice">本地预览 · AI 识别服务尚未接入，请手动录入字段</div>'}<div class="entry-viewer"><div class="entry-stage ${current.kind==='form'?'is-questionnaire':''}">${recognitionNotice(current)}${sourceMarkup}<div class="entry-image-actions">${materialActions(current)}</div>${current.kind==='form'?questionnaire(current):current.pdf?`<object class="entry-pdf" data="${escape(current.url)}" type="application/pdf"><a href="${escape(current.url)}" target="_blank">打开 PDF 预览</a></object>`:`<div class="entry-picture"><img src="${escape(current.url)}" alt="${escape(current.name)}">${box?.rect&&box.file===current.id?`<div class="entry-source-box" aria-label="${labels[source]}的来源区域" style="left:${box.rect[0]}%;top:${box.rect[1]}%;width:${box.rect[2]}%;height:${box.rect[3]}%"></div>`:''}</div>`}${current.kind==='form'?'':`<div class="entry-tools">${[['previous','上一张','entry-prev.svg'],['left','向左旋转','entry-rotate-left.svg'],['right','向右旋转','entry-rotate-right.svg'],['out','缩小','entry-zoom-out.svg'],['in','放大','entry-zoom-in.svg'],['next','下一张','entry-next.svg']].map(([action,label,img])=>`<button data-action="${action}" aria-label="${label}" title="${label}"><img src="${assets+img}" alt=""></button>`).join('')}</div>`}</div>${railMarkup()}</div>`;
+ panel.innerHTML=`${current.demo||current.referenced||current.managed||current.supplement||current.fieldAttachment?'':'<div class="entry-notice">本地预览 · AI 识别服务尚未接入，请手动录入字段</div>'}<div class="entry-viewer"><div class="entry-stage ${current.kind==='form'?'is-questionnaire':''}">${recognitionNotice(current)}${sourceMarkup}<div class="entry-image-actions">${materialActions(current)}</div>${current.kind==='form'?questionnaire(current):current.pdf?`<object class="entry-pdf" data="${escape(current.url)}" type="application/pdf"><a href="${escape(current.url)}" target="_blank">打开 PDF 预览</a></object>`:`<div class="entry-picture"><img src="${escape(current.url)}" alt="${escape(current.name)}">${box?.rect&&box.file===current.id?`<div class="entry-source-box" aria-label="${labels[source]}的来源区域" style="left:${box.rect[0]}%;top:${box.rect[1]}%;width:${box.rect[2]}%;height:${box.rect[3]}%"></div>`:''}</div>`}${current.kind==='form'?'':`<div class="entry-tools">${[['previous','上一张','entry-prev.svg'],['left','向左旋转','entry-rotate-left.svg'],['right','向右旋转','entry-rotate-right.svg'],['out','缩小','entry-zoom-out.svg'],['in','放大','entry-zoom-in.svg'],['next','下一张','entry-next.svg']].map(([action,label,img])=>`<button data-action="${action}" aria-label="${label}" title="${label}"><img src="${assets+img}" alt=""></button>`).join('')}</div>`}</div>${railMarkup()}</div>`;
  panel.querySelector('.entry-picture img')?.addEventListener('load',fit);fit();}
 
  function questionnaire(file){return `<div class="entry-questionnaire"><header><h3>不良反应问卷</h3><p>提交时间：2025-11-10 17:08:13</p></header>${file.questions.map((q,i)=>`<section class="entry-question"><div class="entry-question-title"><h4>${escape(q.title)}</h4></div><span class="entry-question-kind">${q.type}</span><div class="entry-question-options">${q.options.map((o,j)=>`<div><img src="${assets+(q.answers.includes(j)?(q.type==='单选'?'entry-answer-radio.png':'entry-answer-check.png'):'entry-answer-empty.png')}" alt="${q.answers.includes(j)?'已选':'未选'}">${escape(o)}</div>`).join('')}</div></section>`).join('')}</div>`;}
@@ -376,7 +376,7 @@
  panel.addEventListener('dragover',e=>{e.preventDefault();panel.classList.add('is-dragging');});panel.addEventListener('dragleave',()=>panel.classList.remove('is-dragging'));panel.addEventListener('drop',e=>{e.preventDefault();panel.classList.remove('is-dragging');upload(e.dataTransfer.files);});
 
  const replacement=document.createElement('dialog');replacement.id='entry-file-replacement';replacement.className='entry-replacement';replacement.setAttribute('aria-labelledby','entry-replace-title');
- replacement.innerHTML=`<form><header><h3 id="entry-replace-title">替换文件</h3><button type="button" data-cancel aria-label="关闭">×</button></header><div class="entry-replace-body"><label class="entry-replace-label">上传文件 <em>*</em></label><button type="button" class="entry-replace-drop"><img src="figma-clinical-assets/upload-cloud.png" width="56" height="56" alt=""><strong>点击或拖拽文件到此处上传</strong><span>支持 jpg/png/pdf，单个文件小于 5MB</span></button><input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden><div class="entry-replace-file" aria-live="polite"></div><label class="entry-replace-label" for="entry-change-reason">变更原因 <em>*</em></label><textarea id="entry-change-reason" maxlength="500" rows="4" placeholder="请输入变更原因" required></textarea><div class="entry-replace-error" role="alert"></div></div><footer><button type="button" data-cancel>取消</button><button type="submit" class="primary">确认替换</button></footer></form>`;
+ replacement.innerHTML=`<form><header><h3 id="entry-replace-title">替换文件</h3><button type="button" data-cancel aria-label="关闭">×</button></header><div class="entry-replace-body"><label class="entry-replace-label">上传文件 <em>*</em></label><button type="button" class="entry-replace-drop"><img src="figma-clinical-assets/upload-cloud.png" width="56" height="56" alt=""><strong>点击或拖拽文件到此处上传</strong><span>支持 jpg/png/pdf，单个文件小于 5MB</span></button><input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden><div class="entry-replace-file" aria-live="polite"></div><div class="entry-replace-error" role="alert"></div></div><footer><button type="button" data-cancel>取消</button><button type="submit" class="primary">确认替换</button></footer></form>`;
  document.body.append(replacement);
  const deleteConfirm=document.createElement('dialog');deleteConfirm.className='entry-replacement entry-delete-confirm';deleteConfirm.setAttribute('aria-labelledby','entry-delete-title');
  deleteConfirm.innerHTML='<form method="dialog"><header><h3 id="entry-delete-title">确认删除</h3><button type="submit" value="cancel" aria-label="关闭">×</button></header><div class="entry-delete-copy">确定删除这份未关联资料吗？删除后无法恢复。</div><footer><button type="submit" value="cancel">取消</button><button type="submit" value="delete" class="entry-delete-confirm-button">确认删除</button></footer></form>';
@@ -401,27 +401,136 @@
    return decision;
  }
  const referenceDialog=document.createElement('dialog');referenceDialog.id='entry-reference-dialog';referenceDialog.className='entry-replacement entry-reference-dialog';referenceDialog.setAttribute('aria-labelledby','entry-reference-title');document.body.append(referenceDialog);
- const referencePreviewDialog=document.createElement('dialog');referencePreviewDialog.id='entry-reference-preview-dialog';referencePreviewDialog.className='entry-reference-preview-dialog';referencePreviewDialog.setAttribute('aria-label','图片预览');document.body.append(referencePreviewDialog);let referenceReturn=null,referencePreviewIndex=0,referenceMode='ai';const referenceSelections=new Set();
- function selectedReferenceValues(){return new Set(referenceSelections);}
+ const referencePreviewDialog=document.createElement('dialog');referencePreviewDialog.id='entry-reference-preview-dialog';referencePreviewDialog.className='entry-reference-preview-dialog';referencePreviewDialog.setAttribute('aria-label','图片预览');document.body.append(referencePreviewDialog);let referenceReturn=null,referencePreviewIndex=0,referenceMode='ai',fieldReference=null;
+ const referenceSelections=new Set();
+ const referenceCandidates=()=>fieldReference?.items||referenceItems;
  function visibleReferenceIndexes(){return [...referenceDialog.querySelectorAll('[data-reference-preview]')].map(b=>Number(b.dataset.referencePreview));}
- function syncReferenceSelections(){referenceDialog.querySelectorAll('input[name=entry-reference]').forEach(input=>input.checked?referenceSelections.add(input.value):referenceSelections.delete(input.value));}
- function updateReferenceSelectionState(){syncReferenceSelections();const selected=selectedReferenceValues();referenceDialog.querySelectorAll('.entry-reference-card').forEach(card=>{const input=card.querySelector('input[name=entry-reference]'),isSelected=input?.checked;card.classList.toggle('is-selected',Boolean(isSelected));const toggle=card.querySelector('[data-reference-toggle]');if(toggle){toggle.setAttribute('aria-label',isSelected?'取消引用':'引用');toggle.title=isSelected?'取消引用':'引用';}});const hint=referenceDialog.querySelector('.entry-reference-hint');if(hint)hint.textContent=selected.size?'已选择 '+selected.size+' 张，确认后关联':'请选择资料';const previewButton=referencePreviewDialog.querySelector('[data-preview-select]');if(previewButton){const isSelected=selected.has(String(referencePreviewIndex));previewButton.textContent=isSelected?'取消关联':'确认关联';previewButton.classList.toggle('is-selected',isSelected);previewButton.classList.remove('needs-confirmation');}}
+ function updateReferenceSelectionState(){
+   referenceDialog.querySelectorAll('.entry-reference-card').forEach(card=>{
+     const toggle=card.querySelector('[data-reference-toggle]'),isSelected=referenceSelections.has(toggle.dataset.referenceToggle);
+     card.classList.toggle('is-selected',isSelected);
+     const label=isSelected?'取消选择':fieldReference?'选择':'引用';
+     toggle.setAttribute('aria-label',label+' '+card.dataset.materialName);
+     toggle.setAttribute('aria-pressed',String(isSelected));
+     toggle.title=label;
+   });
+   const hint=referenceDialog.querySelector('.entry-reference-hint');
+   const count=referenceSelections.size;
+   hint.textContent=count?(fieldReference?'已选择 '+referenceCandidates()[Number([...referenceSelections][0])].name:'已选择 '+count+' 张，确认后关联'):'请选择资料';
+   referenceDialog.querySelector('button[type=submit]').disabled=Boolean(fieldReference)&&!count;
+   const previewButton=referencePreviewDialog.querySelector('[data-preview-select]');
+   if(previewButton){
+     const isSelected=referenceSelections.has(String(referencePreviewIndex));
+     previewButton.textContent=isSelected?(fieldReference?'取消选择':'取消关联'):(fieldReference?'选择资料':'确认关联');
+     previewButton.classList.toggle('is-selected',isSelected);
+   }
+ }
+ function toggleReferenceSelection(key){
+   if(referenceSelections.has(key))referenceSelections.delete(key);
+   else{
+     if(fieldReference)referenceSelections.clear();
+     referenceSelections.add(key);
+   }
+   updateReferenceSelectionState();
+ }
  function dayDistance(a,b){return Math.round(Math.abs(new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000);}
  function enrollmentDay(){const params=new URLSearchParams(location.search),project=params.get('project'),id=params.get('id');const person=window.clinicalParticipantDirectory?.create()?.participants?.find(person=>person.study===project&&person.id===id);return person?.enrollmentDate||document.querySelector('.profile-person-meta')?.textContent.match(/入组时间[：:]\s*(\d{4}-\d{2}-\d{2})/)?.[1]||'';}
  function aiRecommendation(item){const visit=visitContexts[activeCycle]||visitContexts[0],inside=activeCycle===0?Boolean(enrollmentDay())&&item.date<=enrollmentDay():dayDistance(item.date,visit.target)<=visit.window;const matches=item.crfs.includes(activeCrf)||item.category===crfCategoryMap[activeCrf];return inside&&matches?{level:'matched',label:'符合',reason:'资料与当前 CRF 及访视日期匹配'}:{level:'excluded',label:'不符合要求',reason:'资料不符合当前 CRF 的推荐条件'};}
- function referenceCard(item,{ai=false}={}){const i=referenceItems.indexOf(item),id='entry-reference-'+i,recommendation=ai?aiRecommendation(item):null;return `<article class="entry-reference-card${ai?' is-ai-card':''}"><input id="${id}" type="checkbox" name="entry-reference" value="${i}" ${referenceSelections.has(String(i))?'checked':''}><button type="button" class="entry-reference-thumb" data-reference-preview="${i}" aria-label="预览${escape(item.name)}"><img src="${escape(item.url)}" alt=""></button><button type="button" class="entry-reference-toggle" data-reference-toggle="${i}" aria-label="引用" title="引用"></button>${recommendation?`<div class="entry-ai-card-meta"><span>${escape(item.date)} · ${escape(item.category)}</span></div>`:''}</article>`;}
+ function materialThumbnail(item){
+   if(item.kind==='form')return `<img class="entry-form-icon" src="${assets}entry-form.svg" alt="">`;
+   if(item.pdf)return '<span>PDF</span>';
+   return `<img src="${escape(item.url)}" alt="">`;
+ }
+ function materialPreview(item){
+   if(item.kind==='form')return questionnaire(item);
+   if(item.pdf)return `<iframe src="${escape(item.url)}" title="${escape(item.name)}"></iframe>`;
+   return `<img src="${escape(item.url)}" alt="${escape(item.name)}">`;
+ }
+ function referenceCard(item,{ai=false}={}){
+   const i=referenceCandidates().indexOf(item),recommendation=ai?aiRecommendation(item):null;
+   return `<article class="entry-reference-card${ai?' is-ai-card':''}" data-material-name="${escape(item.name)}">
+     <button type="button" class="entry-reference-thumb" data-reference-preview="${i}" aria-label="预览${escape(item.name)}">${materialThumbnail(item)}</button>
+     <button type="button" class="entry-reference-toggle" data-reference-toggle="${i}"></button>
+     ${referenceMode==='visit'?`<span class="entry-reference-name" title="${escape(item.name)}">${escape(item.name)}</span>`:''}
+     ${recommendation?`<div class="entry-ai-card-meta"><span>${escape(item.date)} · ${escape(item.category)}</span></div>`:''}
+   </article>`;
+ }
  function renderManualChoices(){const form=referenceDialog.querySelector('form'),list=referenceDialog.querySelector('.entry-reference-list'),start=form.elements.start.value,end=form.elements.end.value,category=form.elements.category.value;const filtered=referenceItems.filter(item=>(!start||item.date>=start)&&(!end||item.date<=end)&&(!category||item.category===category));if(!filtered.length){list.innerHTML='<div class="entry-reference-empty">暂无匹配数据</div>';return;}const groups=[];filtered.sort((a,b)=>a.date.localeCompare(b.date)||a.category.localeCompare(b.category)).forEach(item=>{const key=item.date+'|'+item.category;let group=groups.find(g=>g.key===key);if(!group){group={key,date:item.date,category:item.category,items:[]};groups.push(group);}group.items.push(item);});list.innerHTML=groups.map(group=>`<section class="entry-reference-group"><h4>${escape(group.date)}【${escape(group.category)}】</h4><div class="entry-reference-grid">${group.items.map(item=>referenceCard(item)).join('')}</div></section>`).join('');}
  function renderAiChoices(){const list=referenceDialog.querySelector('.entry-reference-list'),levels=[['matched','符合'],['uncertain','待确认']];list.innerHTML=levels.map(([level,label])=>{const items=referenceItems.filter(item=>aiRecommendation(item).level===level);if(!items.length)return '';return `<section class="entry-reference-group entry-ai-group">${level==='uncertain'?'':`<div class="entry-ai-group-title"><h4><i class="${level}"></i>${label}<b>${items.length}</b></h4></div>`}<div class="entry-reference-grid entry-ai-grid">${items.map(item=>referenceCard(item,{ai:true})).join('')}</div></section>`;}).join('');}
- function renderReferenceChoices(){syncReferenceSelections();const filters=referenceDialog.querySelector('.entry-reference-filters'),context=referenceDialog.querySelector('.entry-ai-context');filters.hidden=referenceMode!=='manual';context.hidden=referenceMode!=='ai';referenceDialog.querySelectorAll('[data-reference-mode]').forEach(button=>{const active=button.dataset.referenceMode===referenceMode;button.classList.toggle('is-active',active);button.setAttribute('aria-selected',String(active));});if(referenceMode==='ai')renderAiChoices();else renderManualChoices();updateReferenceSelectionState();}
- function renderReferencePreview(index){referencePreviewIndex=index;const item=referenceItems[index],indexes=visibleReferenceIndexes(),pos=indexes.indexOf(index),recommendation=aiRecommendation(item);if(!item)return;referencePreviewDialog.innerHTML=`<form method="dialog"><button type="button" class="entry-reference-preview-close" data-preview-close aria-label="关闭">×</button><div class="entry-reference-preview-stage"><img src="${escape(item.url)}" alt=""></div><footer><div class="entry-reference-preview-tools"><button type="button" data-preview-prev aria-label="上一张" ${pos<=0?'disabled':''}>‹</button><span>第 ${pos+1} / ${indexes.length} 张</span><button type="button" data-preview-next aria-label="下一张" ${pos<0||pos>=indexes.length-1?'disabled':''}>›</button><i></i><span class="entry-reference-preview-meta">${escape(item.date)}【${escape(item.category)}】${referenceMode==='ai'?' · '+escape(recommendation.reason):''}</span></div><button type="button" data-preview-select></button></footer></form>`;if(!referencePreviewDialog.open)window.showQuietDialog(referencePreviewDialog);updateReferenceSelectionState();}
- function togglePreviewSelection(){const key=String(referencePreviewIndex);referenceSelections.has(key)?referenceSelections.delete(key):referenceSelections.add(key);const input=referenceDialog.querySelector(`input[name="entry-reference"][value="${key}"]`);if(input)input.checked=referenceSelections.has(key);updateReferenceSelectionState();}
- function openReferenceDialog(){referenceReturn=panel.querySelector('[data-action="reference"]');referenceMode='ai';referenceSelections.clear();const visit=visitContexts[activeCycle]||visitContexts[0];referenceDialog.innerHTML=`<form><header><div class="entry-reference-heading"><h3 id="entry-reference-title">关联数据</h3><p>当前选中访视：${escape(visit.label)}</p></div><button type="button" data-reference-close aria-label="关闭">×</button></header><div class="entry-reference-tabs" role="tablist" aria-label="关联方式"><button type="button" role="tab" data-reference-mode="ai">推荐资料</button><button type="button" role="tab" data-reference-mode="manual">全部已有资料</button></div><div class="entry-ai-context"><span class="entry-ai-mark">AI</span><div><strong>${escape(visit.label)} · ${activeCycle===0?'入组日期 '+escape(enrollmentDay()||'未记录'):'目标日期 '+escape(visit.target)}</strong><p>${activeCycle===0?'展示截至入组日上传的资料（含当天）':'展示当前访视时间窗内上传的资料'}</p></div></div><div class="entry-reference-filters" hidden><label>时间段<input type="date" name="start" aria-label="开始日期"></label><span>至</span><label><input type="date" name="end" aria-label="结束日期"></label><label>图片分类<select name="category"><option value="">全部</option>${referenceCategories.map(c=>`<option value="${escape(c)}">${escape(c)}</option>`).join('')}</select></label></div><div class="entry-reference-body"><div class="entry-reference-list"></div></div><footer><span class="entry-reference-hint">请选择资料</span><button type="button" data-reference-close>取消</button><button type="submit" class="primary">确认关联并解析</button></footer></form>`;referenceDialog.querySelectorAll('[data-reference-close]').forEach(b=>b.onclick=()=>referenceDialog.close());referenceDialog.querySelectorAll('[data-reference-mode]').forEach(b=>b.onclick=()=>{referenceMode=b.dataset.referenceMode;renderReferenceChoices();});referenceDialog.querySelector('.entry-reference-filters').addEventListener('input',renderReferenceChoices);referenceDialog.querySelector('.entry-reference-list').addEventListener('change',updateReferenceSelectionState);referenceDialog.querySelector('.entry-reference-list').addEventListener('click',e=>{const toggle=e.target.closest('[data-reference-toggle]');if(toggle){const input=referenceDialog.querySelector(`input[name="entry-reference"][value="${toggle.dataset.referenceToggle}"]`);if(input){input.checked=!input.checked;updateReferenceSelectionState();}return;}const preview=e.target.closest('[data-reference-preview]');if(preview){e.preventDefault();renderReferencePreview(Number(preview.dataset.referencePreview));}});referenceDialog.querySelector('form').onsubmit=e=>{e.preventDefault();const choices=[...referenceSelections].map(value=>referenceItems[Number(value)]).filter(Boolean);if(!choices.length){referenceDialog.querySelector('.entry-reference-hint').textContent='请选择至少一张图片';return;}applyReferences(choices);referenceDialog.close();};renderReferenceChoices();window.showQuietDialog(referenceDialog);}
- referencePreviewDialog.addEventListener('click',e=>{if(e.target.closest('[data-preview-close]')){referencePreviewDialog.close();return;}if(e.target.closest('[data-preview-select]')){togglePreviewSelection();return;}const indexes=visibleReferenceIndexes(),pos=indexes.indexOf(referencePreviewIndex);if(e.target.closest('[data-preview-prev]')&&pos>0)renderReferencePreview(indexes[pos-1]);if(e.target.closest('[data-preview-next]')&&pos<indexes.length-1)renderReferencePreview(indexes[pos+1]);});
- referenceDialog.addEventListener('close',()=>{if(referencePreviewDialog.open)referencePreviewDialog.close();referenceReturn?.focus();});
+ function renderReferenceChoices(){
+   const filters=referenceDialog.querySelector('.entry-reference-filters'),context=referenceDialog.querySelector('.entry-ai-context');
+   filters.hidden=referenceMode!=='manual';context.hidden=referenceMode!=='ai';
+   referenceDialog.querySelectorAll('[data-reference-mode]').forEach(button=>{
+     const active=button.dataset.referenceMode===referenceMode;
+     button.classList.toggle('is-active',active);button.setAttribute('aria-selected',String(active));
+   });
+   if(referenceMode==='visit'){
+     referenceDialog.querySelector('.entry-reference-list').innerHTML=fieldReference.groups.map(([label,items])=>
+       `<section class="entry-reference-group"><h4>${label}</h4>${items.length
+         ?`<div class="entry-reference-grid">${items.map(item=>referenceCard(item)).join('')}</div>`
+         :'<p class="entry-reference-group-empty">暂无资料</p>'}</section>`).join('');
+   }else if(referenceMode==='ai')renderAiChoices();
+   else renderManualChoices();
+   updateReferenceSelectionState();
+ }
+ function renderReferencePreview(index){
+   const item=referenceCandidates()[index],indexes=visibleReferenceIndexes(),pos=indexes.indexOf(index);
+   if(!item)return;
+   referencePreviewIndex=index;
+   const detail=referenceMode==='visit'?item.name:`${item.date}【${item.category}】${referenceMode==='ai'?' · '+aiRecommendation(item).reason:''}`;
+   referencePreviewDialog.innerHTML=`<form method="dialog"><button type="button" class="entry-reference-preview-close" data-preview-close aria-label="关闭">×</button>
+     <div class="entry-reference-preview-stage">${materialPreview(item)}</div>
+     <footer><div class="entry-reference-preview-tools"><button type="button" data-preview-prev aria-label="上一张" ${pos<=0?'disabled':''}>‹</button><span>第 ${pos+1} / ${indexes.length} 张</span>
+     <button type="button" data-preview-next aria-label="下一张" ${pos<0||pos>=indexes.length-1?'disabled':''}>›</button><i></i><span class="entry-reference-preview-meta">${escape(detail)}</span></div>
+     <button type="button" data-preview-select></button></footer></form>`;
+   if(!referencePreviewDialog.open)window.showQuietDialog(referencePreviewDialog);
+   updateReferenceSelectionState();
+ }
+ function openReferenceDialog(options=null){
+   if(referenceDialog.open)return;
+   fieldReference=options;
+   referenceReturn=options?.trigger||panel.querySelector('[data-action="reference"]');
+   referenceMode=options?.groups?'visit':'ai';
+   referenceSelections.clear();
+   const visit=visitContexts[activeCycle]||visitContexts[0];referenceDialog.innerHTML=`<form><header><div class="entry-reference-heading"><h3 id="entry-reference-title">${options?.title||'关联数据'}</h3><p>当前选中访视：${escape(visit.label)}</p></div><button type="button" data-reference-close aria-label="关闭">×</button></header><div class="entry-reference-tabs" ${options?.groups?'hidden':''} role="tablist" aria-label="关联方式"><button type="button" role="tab" data-reference-mode="ai">推荐资料</button><button type="button" role="tab" data-reference-mode="manual">全部已有资料</button></div><div class="entry-ai-context"><span class="entry-ai-mark">AI</span><div><strong>${escape(visit.label)} · ${activeCycle===0?'入组日期 '+escape(enrollmentDay()||'未记录'):'目标日期 '+escape(visit.target)}</strong><p>${activeCycle===0?'展示截至入组日上传的资料（含当天）':'展示当前访视时间窗内上传的资料'}</p></div></div><div class="entry-reference-filters" hidden><label>时间段<input type="date" name="start" aria-label="开始日期"></label><span>至</span><label><input type="date" name="end" aria-label="结束日期"></label><label>图片分类<select name="category"><option value="">全部</option>${referenceCategories.map(c=>`<option value="${escape(c)}">${escape(c)}</option>`).join('')}</select></label></div><div class="entry-reference-body"><div class="entry-reference-list"></div></div><footer><span class="entry-reference-hint">请选择资料</span><button type="button" data-reference-close>取消</button><button type="submit" class="primary">${options?'确认选择':'确认关联并解析'}</button></footer></form>`;
+   referenceDialog.querySelectorAll('[data-reference-close]').forEach(b=>b.onclick=()=>referenceDialog.close());
+   referenceDialog.querySelectorAll('[data-reference-mode]').forEach(b=>b.onclick=()=>{referenceMode=b.dataset.referenceMode;renderReferenceChoices();});
+   referenceDialog.querySelector('.entry-reference-filters').addEventListener('input',renderReferenceChoices);
+   referenceDialog.querySelector('.entry-reference-list').addEventListener('click',e=>{
+     const toggle=e.target.closest('[data-reference-toggle]');
+     if(toggle){toggleReferenceSelection(toggle.dataset.referenceToggle);return;}
+     const preview=e.target.closest('[data-reference-preview]');
+     if(preview)renderReferencePreview(Number(preview.dataset.referencePreview));
+   });
+   referenceDialog.querySelector('form').onsubmit=e=>{
+     e.preventDefault();
+     const choices=[...referenceSelections].map(key=>referenceCandidates()[Number(key)]).filter(Boolean);
+     if(!choices.length){referenceDialog.querySelector('.entry-reference-hint').textContent='请选择资料';return;}
+     if(options)options.onPick(choices[0]);
+     else applyReferences(choices);
+     referenceDialog.close();
+   };
+   renderReferenceChoices();window.showQuietDialog(referenceDialog);
+ }
+ referencePreviewDialog.addEventListener('click',e=>{
+   if(e.target.closest('[data-preview-close]')){referencePreviewDialog.close();return;}
+   if(e.target.closest('[data-preview-select]')){
+     toggleReferenceSelection(String(referencePreviewIndex));
+     if(fieldReference)referencePreviewDialog.close();
+     return;
+   }
+   const indexes=visibleReferenceIndexes(),pos=indexes.indexOf(referencePreviewIndex);
+   if(e.target.closest('[data-preview-prev]')&&pos>0)renderReferencePreview(indexes[pos-1]);
+   if(e.target.closest('[data-preview-next]')&&pos<indexes.length-1)renderReferencePreview(indexes[pos+1]);
+ });
+ referenceDialog.addEventListener('close',()=>{
+   if(referencePreviewDialog.open)referencePreviewDialog.close();
+   referenceReturn?.focus();fieldReference=null;
+ });
  const replacementForm=replacement.querySelector('form'),replacementSubmit=replacementForm.querySelector('[type="submit"]');
- const replacementPicker=replacement.querySelector('input'),reason=replacement.querySelector('textarea'),replacementError=replacement.querySelector('.entry-replace-error'),drop=replacement.querySelector('.entry-replace-drop');let replacementFile=null,replacementId=null,returnFocus=null,replacing=false;
+ const replacementPicker=replacement.querySelector('input'),replacementError=replacement.querySelector('.entry-replace-error'),drop=replacement.querySelector('.entry-replace-drop');let replacementFile=null,replacementId=null,returnFocus=null,replacing=false;
  function showEntryFileAudit(){const file=files.find(f=>f.id===selected);if(!file)return;const history=file.history||[];window.showClinicalFileAudit({url:file.url,pdf:file.pdf,submittedAt:file.submittedAt,history:history.map((h,i)=>({time:new Date(h.changedAt).toLocaleString('zh-CN'),actor:h.actor||'个案姓名',reason:h.reason,oldUrl:h.url,oldPdf:h.pdf??/\.pdf$/i.test(h.name),newUrl:h.newUrl||(history[i+1]?.url||file.url),newPdf:h.newPdf??(history[i+1]?/\.pdf$/i.test(history[i+1].name):file.pdf)})).reverse()});}
- function openReplacement(){replacementId=selected;replacementFile=null;returnFocus=panel.querySelector('[data-action="replace"]');replacementPicker.value='';reason.value='';replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent='';window.showQuietDialog(replacement);}
+ function openReplacement(){replacementId=selected;replacementFile=null;returnFocus=panel.querySelector('[data-action="replace"]');replacementPicker.value='';replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent='';window.showQuietDialog(replacement);}
  function chooseReplacement(list){const f=list[0];replacementFile=null;replacement.querySelector('.entry-replace-file').textContent='';if(!f)return;if(list.length>1){replacementError.textContent='每次只能替换一个文件';return;}if(!/\.(jpe?g|png|pdf)$/i.test(f.name)||!['image/jpeg','image/png','application/pdf',''].includes(f.type)){replacementError.textContent='请上传 JPG、PNG 或 PDF 文件';return;}if(!f.size||f.size>=5*1024*1024){replacementError.textContent='请选择非空且小于 5 MB 的文件';return;}replacementFile=f;replacementError.textContent='';replacement.querySelector('.entry-replace-file').textContent=f.name+' · '+(f.size/1024).toFixed(1)+' KB';}
  drop.addEventListener('click',()=>replacementPicker.click());replacementPicker.addEventListener('change',()=>chooseReplacement(replacementPicker.files));drop.addEventListener('dragover',e=>e.preventDefault());drop.addEventListener('drop',e=>{e.preventDefault();chooseReplacement(e.dataTransfer.files);});replacement.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>replacement.close()));replacement.addEventListener('close',()=>returnFocus?.focus());
  function applyReplacementFields(original,newId,cycle,name,recognized){
@@ -464,11 +573,10 @@
    e.preventDefault();
    if(replacing)return;
    if(!replacementFile){replacementError.textContent='请先上传替换文件';return;}
-   if(!reason.value.trim()){replacementError.textContent='请填写变更原因';reason.focus();return;}
    const current=visitFiles().find(file=>file.id===replacementId);if(!current)return;
    if(!canReplaceForCurrentCrf(current)){replacementError.textContent='当前 CRF 或资料状态不支持更换';return;}
-   const cycle=activeCycle,name=activeCrf,newFile=replacementFile,changeReason=reason.value.trim();
-   const blocked=[...replacementForm.querySelectorAll('input, textarea, button')];
+   const cycle=activeCycle,name=activeCrf,newFile=replacementFile;
+   const blocked=[...replacementForm.querySelectorAll('input, button')];
    replacing=true;blocked.forEach(input=>input.disabled=true);
    replacementSubmit.textContent='识别中…';replacementError.textContent='';
    let replaced=false;
@@ -483,7 +591,7 @@
      }
      const item=live.managed?live:{...live,id:legacyKey(live),cycle,links:materialLinks(live,cycle),managed:true};
      const recognized=window.visitReplacementValues(name,text);
-     const next=await materials.replaceFile(item,name,newFile,changeReason,{[name]:recognized});
+     const next=await materials.replaceFile(item,name,newFile,{[name]:recognized});
      if(!next){replacementError.textContent='资料关联状态已变化，无法更换';return;}
      replaced=true;
      const {filled,missing}=applyReplacementFields(live,next.id,cycle,name,recognized);
@@ -562,7 +670,7 @@
  }
  function attachFieldSource(index,meta,blob){
    if(!files.some(f=>f.id===meta.id)){
-     files.push({...meta,url:URL.createObjectURL(blob),state:'已上传',fieldAttachment:true,
+     files.push({...meta,url:blob?URL.createObjectURL(blob):meta.url,state:'字段溯源文件',fieldAttachment:true,
        linkedCrfs:[{cycle:activeCycle,name:activeCrf}],crfCount:1});
    }
    origins.set(index,{file:meta.id});
@@ -575,50 +683,72 @@
    for(const [field,meta] of Object.entries(record.sourceChoiceSources||{}))if(materials.items.has(meta.fileId))origins.set(Number(field),{file:meta.fileId,rect:meta.rect});
    for(const [field,meta] of Object.entries(record.fieldSources||{})){
      try{
-       const blob=files.some(f=>f.id===meta.id)?null:await sourceBlob(meta.id);
+       const blob=meta.url||meta.kind==='form'||files.some(f=>f.id===meta.id)?null:await sourceBlob(meta.id);
        if(activeCycle!==cycle||activeCrf!==name)return;
        if(window.participantCrfCatalog.read(cycle,name).fieldSources?.[field]?.id!==meta.id)continue;
-       if(blob||files.some(f=>f.id===meta.id))attachFieldSource(Number(field),meta,blob);
+       if(blob||meta.url||meta.kind==='form'||files.some(f=>f.id===meta.id))attachFieldSource(Number(field),meta,blob);
      }catch{message('无法读取已保存的溯源文件');}
    }
    if(Object.keys(record.fieldSources||{}).length||Object.keys(record.sourceChoiceSources||{}).length)render();
    else refreshSources();
  }
- function amendmentUpload(container,onChange){
-   const wrap=document.createElement('span');
+ function amendmentSourcePicker(container,onChange){
+   const wrap=document.createElement('div');
    wrap.className='entry-amend-upload';wrap.hidden=true;
-   wrap.innerHTML='<input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden><button type="button" data-pick>上传新文件</button><button type="button" data-thumb hidden aria-label="放大查看新文件"></button><small role="alert"></small>';
+   wrap.innerHTML=`<input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden>
+     <button type="button" data-pick><span aria-hidden="true">↑</span> 上传文件</button>
+     <button type="button" data-visit-source><span aria-hidden="true">▤</span> 访视资料</button>
+     <button type="button" data-external-source><span class="entry-amend-link-icon" aria-hidden="true"></span> 外部资料</button>
+     <button type="button" data-thumb hidden></button><small role="alert"></small>`;
    container.append(wrap);
-   const input=wrap.querySelector('input'), pick=wrap.querySelector('[data-pick]'),thumb=wrap.querySelector('[data-thumb]'),error=wrap.querySelector('small');
-   let file,url,preview;
+   const input=wrap.querySelector('input'),pick=wrap.querySelector('[data-pick]'),thumb=wrap.querySelector('[data-thumb]'),error=wrap.querySelector('small');
+   const visitButton=wrap.querySelector('[data-visit-source]'),externalButton=wrap.querySelector('[data-external-source]');
+   let choice,localURL,preview;
    function clear(){
-     preview?.close();if(url)URL.revokeObjectURL(url);
-     file=url=null;input.value='';thumb.replaceChildren();thumb.hidden=true;pick.textContent='上传新文件';error.textContent='';
+     preview?.close();
+     if(localURL)URL.revokeObjectURL(localURL);
+     choice=localURL=null;input.value='';thumb.replaceChildren();thumb.hidden=true;error.textContent='';
+   }
+   function choose(item,sourceType){
+     clear();
+     if(sourceType==='upload')localURL=URL.createObjectURL(item.file);
+     choice={...item,sourceType,url:localURL||item.url};
+     thumb.innerHTML=materialThumbnail(choice);
+     thumb.title='放大查看：'+item.name;
+     thumb.setAttribute('aria-label',thumb.title);
+     thumb.hidden=false;onChange();
    }
    pick.onclick=()=>input.click();
    input.onchange=()=>{
-     const next=input.files[0];if(!next)return;
-     clear();
-     if(!/\.(jpe?g|png|pdf)$/i.test(next.name)||!['image/jpeg','image/png','application/pdf',''].includes(next.type)||next.size>=5*1024*1024||!next.size){
-       error.textContent='请选择小于 5 MB 的 JPG、PNG 或 PDF 文件';onChange();return;
+     const file=input.files[0];if(!file)return;
+     input.value='';
+     if(!/\.(jpe?g|png|pdf)$/i.test(file.name)||!['image/jpeg','image/png','application/pdf',''].includes(file.type)||file.size>=5*1024*1024||!file.size){
+       error.textContent='请选择小于 5 MB 的 JPG、PNG 或 PDF 文件';return;
      }
-     file=next;url=URL.createObjectURL(file);
-     const pdf=/\.pdf$/i.test(file.name);
-     if(pdf)thumb.textContent='PDF';
-     else{const img=new Image();img.src=url;img.alt='';thumb.append(img);}
-     thumb.title='放大查看：'+file.name;thumb.hidden=false;pick.textContent='重新上传';onChange();
+     choose({file,name:file.name,pdf:/\.pdf$/i.test(file.name)},'upload');
    };
+   visitButton.onclick=()=>{
+     const groups=[
+       ['未关联',materials.pending(activeCycle)],
+       ['其他已关联',materials.otherLinked(activeCycle,activeCrf)]
+     ];
+     openReferenceDialog({trigger:visitButton,title:'选择访视资料',groups,items:groups.flatMap(([,items])=>items),
+       onPick:item=>{if(wrap.isConnected)choose(item,'visit');}});
+   };
+   externalButton.onclick=()=>openReferenceDialog({trigger:externalButton,
+     onPick:item=>{if(wrap.isConnected)choose(item,'external');}});
    thumb.onclick=()=>{
-     if(!file)return;
-     preview=document.createElement('dialog');preview.className='entry-amend-preview';preview.setAttribute('aria-label','新文件预览');
-     preview.innerHTML='<header><strong></strong><button type="button" aria-label="关闭预览">×</button></header>';
-     preview.querySelector('strong').textContent=file.name;
-     const media=document.createElement(/\.pdf$/i.test(file.name)?'iframe':'img');media.src=url;media.title=file.name;
-     preview.append(media);document.body.append(preview);
-     preview.querySelector('button').onclick=()=>preview.close();
-     preview.addEventListener('close',()=>{preview.remove();preview=null;},{once:true});preview.showModal();
+     if(!choice)return;
+     preview=document.createElement('dialog');preview.className='entry-amend-preview';preview.setAttribute('aria-label','源资料预览');
+     preview.innerHTML=`<header><strong>${escape(choice.name)}</strong><button type="button" aria-label="关闭预览">×</button></header>${materialPreview(choice)}`;
+     document.body.append(preview);
+     const dialog=preview;
+     dialog.querySelector('button').onclick=()=>dialog.close();
+     dialog.addEventListener('close',()=>{dialog.remove();if(preview===dialog)preview=null;},{once:true});
+     window.showQuietDialog(dialog);
    };
-   return {get file(){return file;}, toggle(yes){wrap.hidden=!yes;if(!yes&&file)clear();}, clear, get previewing(){return !!preview?.open;}};
+   return {get choice(){return choice;},toggle(yes){wrap.hidden=!yes;if(!yes)clear();},clear,
+     get previewing(){return Boolean(preview?.open||referenceDialog.open);}};
  }
  function showChange(index,original) {
    if(pendingChanges.has(index))return;
@@ -634,42 +764,70 @@
    const selection=key=>panel.querySelector('[name="amend-'+index+'-'+key+'"]:checked')?.value;
    const save=panel.querySelector('[data-save]');
    let saving=false;
-   const upload=amendmentUpload(panel.querySelectorAll('fieldset')[1],updateSave);
+   const sourcePicker=amendmentSourcePicker(panel.querySelectorAll('fieldset')[1],updateSave);
    function updateSave() {
-     const needsFile=selection('source')==='是';upload.toggle(needsFile);
+     const changingSource=selection('source')==='是';sourcePicker.toggle(changingSource);
      const value=readField(index);
      const empty=typeof value==='string' ? !value.trim() : value<0;
-     save.disabled=saving || (needsFile&&!upload.file) || (empty&&fieldIsRequired(index)) || !(selection('reason')&&selection('source'));
+     save.disabled=saving || (changingSource&&!sourcePicker.choice) || (empty&&fieldIsRequired(index)) || !(selection('reason')&&selection('source'));
    }
-   pendingChanges.set(index,{original,panel,updateSave,release:upload.clear,get previewing(){return upload.previewing;}});
+   pendingChanges.set(index,{original,panel,updateSave,release:sourcePicker.clear,get previewing(){return sourcePicker.previewing;}});
    panel.addEventListener('change',updateSave);
    panel.querySelector('[data-cancel]').onclick=()=>removeChange(index,true);
    save.onclick=async()=>{
      if(save.disabled)return;
-     const file=selection('source')==='是'?upload.file:null;
-     const meta=file?{id:'field-'+crypto.randomUUID(),name:file.name,pdf:/\.pdf$/i.test(file.name)}:null;
-     if(file){
+     const choice=selection('source')==='是'?sourcePicker.choice:null;
+     const catalog=window.participantCrfCatalog,cycle=activeCycle,name=activeCrf;
+     let meta,blob;
+     if(choice){
+       meta={id:'field-'+crypto.randomUUID(),name:choice.name,pdf:Boolean(choice.pdf),sourceType:choice.sourceType,
+         referenced:choice.sourceType==='external'||Boolean(choice.referenced),originalId:choice.id,sourcePlanId:choice.sourcePlanId,
+         sourceRecordId:choice.sourceRecordId};
        saving=true;updateSave();panel.inert=true;
-       try{await sourceBlob(meta.id,file);}
-       catch{message('文件保存失败，请重试');return;}
+       try{
+         blob=choice.file;
+         if(!blob&&/^(blob|data):/.test(choice.url||'')){
+           const response=await fetch(choice.url);
+           if(!response.ok)throw new Error('源资料无法读取');
+           blob=await response.blob();
+         }
+         if(blob)await sourceBlob(meta.id,blob);
+         else if(choice.kind==='form')Object.assign(meta,{kind:'form',questions:choice.questions});
+         else meta.url=choice.url;
+       }catch{message('未能保存源资料，请重试');return;}
        finally{saving=false;panel.inert=false;updateSave();}
-       if(!panel.isConnected)return;
+       if(!panel.isConnected||cycle!==activeCycle||name!==activeCrf)return;
      }
-     const record=window.participantCrfCatalog.read(activeCycle,activeCrf);
-     if(!amendableStates.has(window.participantCrfCatalog.displayState(record)))return;
+     const record=catalog.read(cycle,name);
+     if(!amendableStates.has(catalog.displayState(record)))return;
      const updated={...record};
      const value=readField(index);
      if(index===lymphIndex)updated.radios=lymphInputs.map(input=>input.checked);
      else {updated.values=[...(record.values||[])];updated.values[index]=value;}
-     if(meta)updated.fieldSources={...record.fieldSources,[index]:meta};
+     const previousSource=record.fieldSources?.[index]?.id||record.sourceChoiceSources?.[index]?.fileId||origins.get(index)?.file;
+     if(meta){
+       updated.fieldSources={...record.fieldSources,[index]:meta};
+       if(record.sourceChoiceSources?.[index]){
+         updated.sourceChoiceSources={...record.sourceChoiceSources};
+         delete updated.sourceChoiceSources[index];
+       }
+     }
      updated.updatedAt=new Date().toISOString();
      updated.history=[...(record.history||[]),{action:'修改字段',field:index===lymphIndex?'是否伴淋巴结肿大':labels[index],
        before:original,after:value,reason:selection('reason'),sourceChanged:selection('source')==='是',
-       at:updated.updatedAt,operator:'当前个案'}];
-     try{localStorage.setItem(key+':'+activeCycle+':'+activeCrf,JSON.stringify(updated));}
+       ...(meta?{previousSource,newSource:meta.id}:{}),at:updated.updatedAt,operator:'当前个案'}];
+     try{catalog.save(cycle,name,updated);}
      catch{message('未能保存修改，请重试');return;}
      if(index===lymphIndex)lymphOriginal=value;
-     if(meta){attachFieldSource(index,meta,file);select(meta.id);}
+     if(meta){
+       const oldAttachment=files.find(file=>file.fieldAttachment&&file.id===previousSource);
+       if(oldAttachment&&!Object.values(updated.fieldSources).some(item=>item.id===previousSource)){
+         files=files.filter(file=>file!==oldAttachment);
+         if(oldAttachment.url?.startsWith('blob:'))URL.revokeObjectURL(oldAttachment.url);
+       }
+       attachFieldSource(index,meta,blob);
+       select(meta.id);
+     }
      removeChange(index);message('修改已保存');
    };
  }

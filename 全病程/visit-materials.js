@@ -146,7 +146,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
     items.delete(item.id);
     update(item.cycle);
   }
-  function replaceFile(item,name,file,reason,recognizedValues){
+  function replaceFile(item,name,file,recognizedValues){
     return saveMaterialChange(async()=>{
       await ready;
       const current=items.get(item.id)||item;
@@ -155,7 +155,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
       const remaining=links.filter(link=>link!==name);
       const original=remaining.length?{...current,links:remaining}:null;
       const entry={name:current.name,url:current.file?'':current.url,pdf:Boolean(current.pdf),oldFile:current.file,
-        actor:'个案姓名',reason,changedAt:new Date().toISOString()};
+        actor:'个案姓名',changedAt:new Date().toISOString()};
       const updated={...current,id:original?'vm-replacement-'+crypto.randomUUID():current.id,links:[name],
         file,name:file.name,pdf:/\.pdf$/i.test(file.name),recognizedValues,demo:false,example:false,
         sourceChoiceRootId:current.sourceChoiceRootId||current.id,

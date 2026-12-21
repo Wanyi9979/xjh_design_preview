@@ -218,6 +218,8 @@ html[data-clinical-module=research] .profile-task-management table.participant-t
 .profile-followups:has(.participant-detail-empty) .participant-task-controls { display:flex; }
 .profile-followups:has(.participant-detail-empty) thead { display:table-header-group; }
 .profile-cycle-progress { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; }
+.participant-overview-layout .profile-cycle-progress .data-crf-query-count { line-height:inherit; }
+.participant-overview-layout .profile-cycle-progress .data-crf-query-count b { min-width:0; font-size:inherit; }
 /* The all-visits task view uses the same component, filling its available workspace. */
 .participant-overview-layout > section.panel > .participant-task-view { padding:16px; background:#fafafa; overflow:hidden; }
 .profile-all-task-card { height:100%; min-height:0; }
