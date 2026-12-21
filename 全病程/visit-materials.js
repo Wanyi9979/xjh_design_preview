@@ -1,5 +1,5 @@
 /* Visit-scoped attachment processing. Unpublished batches never appear in a CRF rail. */
-window.createVisitMaterials=function({catalog,context,changed,associateExisting,currentValues,clearCurrentPrefillFields,escape}){
+window.createVisitMaterials=function({catalog,context,changed,currentValues,clearCurrentPrefillFields,escape}){
   const params=new URLSearchParams(location.search);
   const scope=JSON.stringify([params.get('project')||'CT-2026-001',params.get('id')||'S001']);
   const items=new Map(),jobs=new Map(),batchResults=new Map(),chooser=document.createElement('input');
@@ -188,7 +188,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
   associationDialog.className='vm-association-dialog';
   associationDialog.setAttribute('aria-labelledby','vm-association-title');
   document.body.append(associationDialog);
-  let openCycle=null,showingResult=false;
+  let openCycle=null;
 
   function positionBubble(){
     if(openCycle===null)return;
@@ -203,8 +203,8 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
     bubble.style.left=Math.max(8,Math.min(rect.right+8,innerWidth-width-8))+'px';
   }
   function closeBubble(){
+    document.querySelector('.vm-batch[data-batch-cycle="'+openCycle+'"]')?.setAttribute('aria-expanded','false');
     openCycle=null;
-    showingResult=false;
     bubble.hidden=true;
     tree();
   }
@@ -350,7 +350,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
         '<br>AI 识别匹配中 '+job.recognized+'/'+job.total+'</p>';
     }
     const result=batchResults.get(c);
-    if(!result||!showingResult)return '<strong>选择资料处理方式</strong><div class="vm-batch-actions vm-batch-choice"><button type="button" data-batch-action="upload">上传资料</button><button type="button" data-batch-action="existing">关联已有资料</button></div>';
+    if(!result)return '';
     const {linked,unmatched,failures}=result;
     const failed=failures.length;
     const heading=failed?'部分资料处理失败':'资料处理完成';
@@ -372,9 +372,9 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
   }
   function activateBatch(c){
     if(openCycle===c){closeBubble();return;}
+    if(openCycle!==null)closeBubble();
     if(jobs.has(c)||batchResults.get(c)?.unread){
       openCycle=c;
-      showingResult=jobs.has(c)||Boolean(batchResults.get(c));
       bubble.hidden=false;
       const result=batchResults.get(c);
       if(!jobs.has(c)&&result)result.unread=false;
@@ -382,9 +382,8 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
       bubble.focus({preventScroll:true});
       return;
     }
-    if(openCycle!==null)closeBubble();
     if(!canBatchUpload(c))return;
-    openCycle=c;showingResult=false;bubble.hidden=false;tree();bubble.focus({preventScroll:true});
+    chooseFiles(files=>{if(canBatchUpload(c))process(c,files);});
   }
   document.addEventListener('click',event=>{
     if(openCycle!==null&&!bubble.contains(event.target)&&!event.target.closest('.vm-batch'))closeBubble();
@@ -409,18 +408,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
   window.addEventListener('resize',positionBubble);
   window.addEventListener('scroll',positionBubble,true);
   bubble.addEventListener('click',event=>{
-    const action=event.target.closest('[data-batch-action]')?.dataset.batchAction;
-    if(openCycle===null)return;
-    const c=openCycle;
-    if(action==='retry')retryBatch(c);
-    if(action==='upload'){
-      closeBubble();
-      if(canBatchUpload(c))chooseFiles(files=>{if(canBatchUpload(c))process(c,files);});
-    }
-    if(action==='existing'){
-      closeBubble();
-      associateExisting?.(c);
-    }
+    if(openCycle!==null&&event.target.closest('[data-batch-action="retry"]'))retryBatch(openCycle);
   });
 
   function tree(){
@@ -435,7 +423,7 @@ window.createVisitMaterials=function({catalog,context,changed,associateExisting,
       }
       const job=jobs.get(c),result=batchResults.get(c);
       const unread=!!result?.unread;
-      const label=job?'查看批量处理进度':unread?'查看批量上传结果':'批量处理资料';
+      const label=job?'查看批量处理进度':unread?'查看批量上传结果':'批量上传资料';
       btn.title=btn.ariaLabel=catalog.visits[c][0]+'：'+label;
       btn.setAttribute('aria-expanded',String(openCycle===c));
       btn.hidden=!job&&!unread&&openCycle!==c&&!canBatchUpload(c);

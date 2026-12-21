@@ -32,7 +32,10 @@
    actions.innerHTML='<button type="button" class="entry-field-query" aria-label="处理质疑" title="处理质疑" hidden><img src="figma-clinical-assets/source-link.svg" alt=""></button><button type="button" class="entry-source" hidden>溯源</button><button type="button" class="entry-source-choice" data-field="'+i+'" aria-label="多个来源待确认" title="AI 从多份资料识别到不同结果，请核对后选择" hidden><img src="figma-clinical-assets/source-choice-warning.svg" alt=""><span>2个来源待确认</span><span aria-hidden="true">›</span></button>';
    actions.querySelector('.entry-source').dataset.field=i;
    label.append(actions);
-   input.addEventListener('input',()=>{markFilled();if(input.value.trim()){clearDraftMissing(i);resolveSourceChoiceManually(i);}});
+   input.addEventListener('input',()=>{
+     markFilled();
+     if(!isSubmitted()&&input.value.trim()){clearDraftMissing(i);resolveSourceChoiceManually(i);}
+   });
  });
  function refreshFieldQueries(){
    const queries=window.participantCrfCatalog.queryFields(activeCycle,activeCrf);
@@ -129,7 +132,7 @@
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!sourceChoicePopover.hidden)closeSourceChoicePopover();});
  window.addEventListener('resize',positionSourceChoicePopover);window.addEventListener('scroll',positionSourceChoicePopover,true);
  function selectCrf({cycle,name}){discardFieldChanges();closeSourceChoicePopover();if(activeCrf!==name||activeCycle!==cycle)crfStates.set(activeCycle+':'+activeCrf,{values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),files,selected,origins:new Map(origins),draftMissingRequired:[...draftMissingRequired],sourceChoiceResolved:[...resolvedSourceChoiceFields]});activeCrf=name;activeCycle=cycle;const scope=cycle+':'+name,session=crfStates.get(scope);crfStates.delete(scope);let record={};try{record=window.participantCrfCatalog.read(cycle,name)||{};}catch{}let saved=session?{...record,...session,state:record.state}:record;const titles=name==='血常规'?['检查日期','白细胞计数（×10⁹/L）','血红蛋白（g/L）','血小板计数（×10⁹/L）']:name==='生命体征'?['测量日期','体温（℃）','脉搏（次/分）','血压（mmHg）']:name==='CT检查'?['检查日期','肿瘤大小','结节数目','影像结论']:['记录日期','检查结果','补充记录','备注'];labels.splice(0,4,...titles);fields.forEach((f,i)=>{const label=f.previousElementSibling;label.firstChild.textContent=titles[i]+' ';f.value=saved?.values?.[i]||'';});workspace.querySelectorAll('input[name=lymph]').forEach((r,i)=>r.checked=saved?.radios?.[i]||false);lymphRow.hidden=name!=='CT检查';files=saved?.files||[];selected=saved?.selected||null;origins.clear();saved?.origins?.forEach((v,k)=>origins.set(k,v));draftMissingRequired=new Set(saved?.draftMissingRequired||[]);refreshDraftMissing();source=null;zoom=1;rotation=0;status.innerHTML='<i></i>';status.classList.remove('is-filled');const displayState=window.participantCrfCatalog.displayState(record);status.textContent=displayState;setReadOnlyState(displayState);configureSourceChoice(cycle,name,saved,displayState);if(fields.some(f=>f.value))status.classList.add('is-filled');refreshFieldQueries();buttons[1].textContent='提交数据';buttons[1].dataset.phase='submit';render(); }
- window.addEventListener('journey-v2-clinical-crf-select',e=>{selectCrf(e.detail);let state='未录入';try{state=window.participantCrfCatalog.displayState(window.participantCrfCatalog.read(e.detail.cycle,e.detail.name));}catch{}if(state==='无需录入')return;if(state!=='未录入'&&!files.length){demo(false);}else if(['已提交','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];fields.forEach((field,i)=>{if(field.value)origins.set(i,{file:files[0].id,rect:rects[i]});});refreshSources();}restoreFieldSources(e.detail);if(isSubmitted())restoreSupplements();});
+ window.addEventListener('journey-v2-clinical-crf-select',e=>{if(e.detail.cycle===activeCycle&&e.detail.name===activeCrf&&amendmentTargets().length)return;selectCrf(e.detail);let state='未录入';try{state=window.participantCrfCatalog.displayState(window.participantCrfCatalog.read(e.detail.cycle,e.detail.name));}catch{}if(state==='无需录入')return;if(state!=='未录入'&&!files.length){demo(false);}else if(['已提交','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];fields.forEach((field,i)=>{if(field.value)origins.set(i,{file:files[0].id,rect:rects[i]});});refreshSources();}restoreFieldSources(e.detail);if(isSubmitted())restoreSupplements();});
  function markFilled(){status.classList.add('is-filled');}
  function refreshSources(){workspace.querySelectorAll('.entry-source').forEach(b=>{const index=+b.dataset.field;b.hidden=!origins.has(index)||pendingSourceChoices.has(index);b.setAttribute('aria-pressed',String(source===index));});}
  function message(t){panel.querySelector('.entry-feedback')?.remove();const el=document.createElement('div');el.className='entry-feedback';el.role='status';el.textContent=t;panel.append(el);setTimeout(()=>el.remove(),4000);}
@@ -167,13 +170,6 @@
  function visitFiles(){return [...materials.linkedInOrder(activeCycle,activeCrf,activeFiles()),...materials.pending(activeCycle),...materials.otherLinked(activeCycle,activeCrf)];}
  const materials=window.createVisitMaterials({catalog:window.participantCrfCatalog,
    context:()=>({cycle:activeCycle,name:activeCrf,selected}),escape,
-   associateExisting:cycle=>{
-     const catalog=window.participantCrfCatalog;
-     const target=catalog.visits[cycle]?.[1].find(([name])=>['未录入','草稿'].includes(catalog.displayState(catalog.read(cycle,name))));
-     if(!target){message('该访视没有可关联资料的 CRF');return;}
-     catalog.open(cycle,target[0]);
-     openReferenceDialog();
-   },
    currentValues:(cycle,name)=>cycle===activeCycle&&name===activeCrf?fields.map(field=>field.value):null,
    clearCurrentPrefillFields:(cycle,name,indexes)=>{if(cycle===activeCycle&&name===activeCrf)indexes.forEach(index=>{if(fields[index])fields[index].value='';});},
    changed:refreshMaterialRail});
@@ -612,9 +608,9 @@
  const buttons=workspace.querySelectorAll('.data-form-actions button');
  const readOnlyStates = new Set(['无需录入','已提交','已SDV','已电子签名','已冻结']);
  const amendableStates = new Set(['已提交','已SDV','已电子签名']);
- const pendingChanges = new Map();
+ let amendmentSession = null;
  const lymphInputs = [...lymphRow.querySelectorAll('input[name=lymph]')];
- lymphInputs.forEach(input=>input.addEventListener('change',()=>{if(lymphInputs.some(radio=>radio.checked))clearDraftMissing(lymphIndex);}));
+ lymphInputs.forEach(input=>input.addEventListener('change',()=>{if(!isSubmitted()&&lymphInputs.some(radio=>radio.checked))clearDraftMissing(lymphIndex);}));
  let amendmentState = '';
  const lymphIndex = fields.length;
  function fieldIsEmpty(index){return index===lymphIndex?!lymphInputs.some(input=>input.checked):!fields[index]?.value.trim();}
@@ -638,17 +634,6 @@
    if(index === lymphIndex) lymphInputs.forEach((input,i)=>input.checked=i===value);
    else fields[index].value=value;
  }
- function removeChange(index,revert=false) {
-   const pending=pendingChanges.get(index);
-   if(!pending)return;
-   if(revert)restoreField(index,pending.original);
-   pending.release();
-   pending.panel.remove();
-   pendingChanges.delete(index);
- }
- function discardFieldChanges() {
-   for(const index of pendingChanges.keys())removeChange(index,true);
- }
  // Keep binary attachments out of the CRF JSON so a valid 5 MB file does not exhaust localStorage.
  let sourceDB;
  function attachmentDB(){
@@ -663,8 +648,8 @@
  async function sourceBlob(id,file){
    const db=await attachmentDB();
    return new Promise((resolve,reject)=>{
-     const tx=db.transaction('files',file?'readwrite':'readonly'),store=tx.objectStore('files');
-     const req=file?store.put(file,id):store.get(id);
+     const tx=db.transaction('files',file===undefined?'readonly':'readwrite'),store=tx.objectStore('files');
+     const req=file===undefined?store.get(id):file===null?store.delete(id):store.put(file,id);
      tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
    });
  }
@@ -697,8 +682,8 @@
    wrap.className='entry-amend-upload';wrap.hidden=true;
    wrap.innerHTML=`<input type="file" accept=".jpg,.jpeg,.png,.pdf" hidden>
      <button type="button" data-pick><span aria-hidden="true">↑</span> 上传文件</button>
-     <button type="button" data-visit-source><span aria-hidden="true">▤</span> 访视资料</button>
-     <button type="button" data-external-source><span class="entry-amend-link-icon" aria-hidden="true"></span> 外部资料</button>
+     <button type="button" data-visit-source><span aria-hidden="true">▤</span> 选择当前访视资料</button>
+     <button type="button" data-external-source><span class="entry-amend-link-icon" aria-hidden="true"></span> 引用全病程资料</button>
      <button type="button" data-thumb hidden></button><small role="alert"></small>`;
    container.append(wrap);
    const input=wrap.querySelector('input'),pick=wrap.querySelector('[data-pick]'),thumb=wrap.querySelector('[data-thumb]'),error=wrap.querySelector('small');
@@ -732,7 +717,7 @@
        ['未关联',materials.pending(activeCycle)],
        ['其他已关联',materials.otherLinked(activeCycle,activeCrf)]
      ];
-     openReferenceDialog({trigger:visitButton,title:'选择访视资料',groups,items:groups.flatMap(([,items])=>items),
+     openReferenceDialog({trigger:visitButton,title:'选择当前访视资料',groups,items:groups.flatMap(([,items])=>items),
        onPick:item=>{if(wrap.isConnected)choose(item,'visit');}});
    };
    externalButton.onclick=()=>openReferenceDialog({trigger:externalButton,
@@ -747,135 +732,267 @@
      dialog.addEventListener('close',()=>{dialog.remove();if(preview===dialog)preview=null;},{once:true});
      window.showQuietDialog(dialog);
    };
-   return {get choice(){return choice;},toggle(yes){wrap.hidden=!yes;if(!yes)clear();},clear,
-     get previewing(){return Boolean(preview?.open||referenceDialog.open);}};
+   return {get choice(){return choice;},toggle(yes){if(!yes&&!wrap.hidden)clear();wrap.hidden=!yes;},clear};
  }
- function showChange(index,original) {
-   if(pendingChanges.has(index))return;
-   const row=index===lymphIndex?lymphRow:fields[index].closest('.data-form-row');
-   const panel=document.createElement('div');
-   panel.className='entry-amendment';
-   const group=(key,title,options)=>'<fieldset><legend>'+title+'</legend>'+options.map(option=>
-     '<label><input type="radio" name="amend-'+index+'-'+key+'" value="'+option+'"> '+option+'</label>').join('')+'</fieldset>';
-   panel.innerHTML=group('reason','修改原因',['补充录入','录入错误','质疑修改'])+
-     group('source','是否变更源数据',['是','否'])+
-     '<div class="entry-amend-actions"><button type="button" data-cancel>取消</button><button type="button" data-save disabled>保存修改</button></div>';
-   row.append(panel);
-   const selection=key=>panel.querySelector('[name="amend-'+index+'-'+key+'"]:checked')?.value;
-   const save=panel.querySelector('[data-save]');
-   let saving=false;
-   const sourcePicker=amendmentSourcePicker(panel.querySelectorAll('fieldset')[1],updateSave);
-   function updateSave() {
-     const changingSource=selection('source')==='是';sourcePicker.toggle(changingSource);
-     const value=readField(index);
-     const empty=typeof value==='string' ? !value.trim() : value<0;
-     save.disabled=saving || (changingSource&&!sourcePicker.choice) || (empty&&fieldIsRequired(index)) || !(selection('reason')&&selection('source'));
+ const amendmentPanel=document.createElement('div');
+ amendmentPanel.className='entry-amendment';
+ amendmentPanel.hidden=true;
+ const amendmentGroup=(key,label,options)=>
+   '<div class="entry-amend-group" role="radiogroup" aria-required="true" aria-labelledby="entry-amend-'+key+'">'+
+   '<span class="entry-amend-label" id="entry-amend-'+key+'">'+label+'</span>'+
+   '<div class="entry-amend-options">'+options.map(option=>
+     '<label><input type="radio" name="amend-'+key+'" value="'+option+'"> '+option+'</label>').join('')+'</div></div>';
+ amendmentPanel.innerHTML='<span class="entry-amend-count" data-amend-count></span><div class="entry-amend-actions"><button type="button" data-cancel>取消</button><button type="button" class="primary" data-open-save>保存修改</button></div>';
+ const amendmentForm=workspace.querySelector('.data-form-panel');
+ amendmentForm.append(amendmentPanel);
+ const amendmentCancel=amendmentPanel.querySelector('[data-cancel]');
+ const openAmendmentSave=amendmentPanel.querySelector('[data-open-save]');
+ const amendmentDialog=document.createElement('dialog');
+ amendmentDialog.className='entry-amend-confirm';
+ amendmentDialog.setAttribute('aria-labelledby','entry-amend-confirm-title');
+ amendmentDialog.innerHTML='<header><h3 id="entry-amend-confirm-title">确认修改</h3><button type="button" data-close aria-label="返回修改">×</button></header><div class="entry-amend-confirm-body"><div class="entry-amend-fields"><span class="entry-amend-label">变更字段</span><div class="entry-amend-field-names" data-changed-fields></div></div><div class="entry-amend-group" aria-required="true"><label class="entry-amend-label" for="entry-amend-reason">修改原因</label><select id="entry-amend-reason" name="amend-reason" required><option value="">请选择修改原因</option><option value="补充录入">补充录入</option><option value="录入错误">录入错误</option><option value="质疑修改">质疑修改</option></select></div><div class="entry-amend-source">'+amendmentGroup('source','是否变更源数据',['是','否'])+'</div><p class="entry-amend-error" data-amend-error role="alert"></p></div><footer><button type="button" data-return>返回修改</button><button type="button" class="primary" data-confirm-save disabled>确认保存</button></footer>';
+ document.body.append(amendmentDialog);
+ const amendmentSave=amendmentDialog.querySelector('[data-confirm-save]');
+ const amendmentError=amendmentDialog.querySelector('[data-amend-error]');
+ const sourcePicker=amendmentSourcePicker(amendmentDialog.querySelector('.entry-amend-source'),updateAmendment);
+ const amendmentValue=key=>key==='reason'
+   ? amendmentDialog.querySelector('[name="amend-reason"]').value
+   : amendmentDialog.querySelector('[name="amend-'+key+'"]:checked')?.value;
+ const amendmentLabel=index=>index===lymphIndex?'是否伴淋巴结肿大':labels[index];
+
+ function amendmentTargets(){
+   if(!amendmentSession)return [];
+   const {original}=amendmentSession;
+   return [...original.keys()].filter(index=>original[index]!==readField(index));
+ }
+ function renderAmendmentReview(){
+   const changes=amendmentTargets();
+   amendmentDialog.querySelector('[data-changed-fields]').textContent=changes.map(amendmentLabel).join('、');
+ }
+ function updateAmendment(){
+   const targets=amendmentTargets();
+   const changingSource=amendmentValue('source')==='是';
+   sourcePicker.toggle(changingSource);
+   const incomplete=targets.some(index=>fieldIsRequired(index)&&fieldIsEmpty(index));
+   const saving=Boolean(amendmentSession?.saving);
+   amendmentCancel.disabled=saving||!amendmentSession;
+   amendmentPanel.hidden=!isSubmitted()||!targets.length;
+   amendmentPanel.querySelector('[data-amend-count]').textContent=targets.length?'已修改 '+targets.length+' 个字段':'';
+   amendmentDialog.querySelectorAll('button:not([data-confirm-save]),input,select').forEach(control=>control.disabled=saving);
+   amendmentSave.textContent=saving?'保存中…':'确认保存';
+   amendmentSave.disabled=saving||!targets.length||incomplete||!amendmentValue('reason')||
+     !amendmentValue('source')||(changingSource&&!sourcePicker.choice);
+
+ }
+ function resetAmendmentOptions(){
+   amendmentDialog.querySelectorAll('input[type=radio]').forEach(input=>input.checked=false);
+   amendmentDialog.querySelector('[name="amend-reason"]').value='';
+   amendmentError.textContent='';
+   sourcePicker.clear();
+ }
+ function discardFieldChanges(revert=true){
+   if(revert)amendmentSession?.original.forEach((value,index)=>restoreField(index,value));
+   amendmentSession=null;
+   fields.forEach(field=>{if(isSubmitted())field.readOnly=true;});
+   if(fieldReference&&referenceDialog.open)referenceDialog.close();
+   amendmentForm.inert=false;
+   if(amendmentDialog.open)amendmentDialog.close();
+   resetAmendmentOptions();
+   updateAmendment();
+ }
+ function beginFieldChange(index){
+   if(!amendmentSession){
+     const original=fields.map((_,i)=>readField(i));
+     if(!lymphRow.hidden)original.push(readField(lymphIndex));
+     amendmentSession={original,focused:null,saving:false};
    }
-   pendingChanges.set(index,{original,panel,updateSave,release:sourcePicker.clear,get previewing(){return sourcePicker.previewing;}});
-   panel.addEventListener('change',updateSave);
-   panel.querySelector('[data-cancel]').onclick=()=>removeChange(index,true);
-   save.onclick=async()=>{
-     if(save.disabled)return;
-     const choice=selection('source')==='是'?sourcePicker.choice:null;
-     const catalog=window.participantCrfCatalog,cycle=activeCycle,name=activeCrf;
-     let meta,blob;
+   amendmentSession.focused=index;
+   updateAmendment();
+ }
+ async function prepareAmendmentSource(choice){
+   const meta={id:'field-'+crypto.randomUUID(),name:choice.name,pdf:Boolean(choice.pdf),sourceType:choice.sourceType,
+     referenced:choice.sourceType==='external'||Boolean(choice.referenced),originalId:choice.id,
+     sourcePlanId:choice.sourcePlanId,sourceRecordId:choice.sourceRecordId};
+   let blob=choice.file;
+   if(!blob&&/^(blob|data):/.test(choice.url||'')){
+     const response=await fetch(choice.url);
+     if(!response.ok)throw new Error('源资料无法读取');
+     blob=await response.blob();
+   }
+   if(blob)await sourceBlob(meta.id,blob);
+   else if(choice.kind==='form')Object.assign(meta,{kind:'form',questions:choice.questions});
+   else meta.url=choice.url;
+   return {meta,blob};
+ }
+ amendmentDialog.addEventListener('change',updateAmendment);
+ amendmentDialog.querySelector('[data-close]').onclick=()=>amendmentDialog.close();
+ amendmentDialog.querySelector('[data-return]').onclick=()=>amendmentDialog.close();
+ amendmentDialog.addEventListener('cancel',event=>{if(amendmentSession?.saving)event.preventDefault();});
+ const amendmentImpactDialog=document.createElement('dialog');
+ amendmentImpactDialog.className='entry-amend-confirm entry-amend-impact';
+ amendmentImpactDialog.setAttribute('aria-labelledby','entry-amend-impact-title');
+ amendmentImpactDialog.innerHTML=`
+     <header><h3 id="entry-amend-impact-title">变更确认</h3><button type="button" value="cancel" aria-label="关闭">×</button></header>
+     <div class="entry-amend-confirm-body">
+       <p>保存后，系统将重新计算采样年龄、匹配参考范围，并重新检查相关质疑。检验记录如有变更，原有的 SDV 或电子签名需重新完成。已冻结的记录保留原值，系统仅登记提醒。</p>
+       <section aria-labelledby="entry-amend-impact-updates">
+         <h4 id="entry-amend-impact-updates">将更新年龄、范围或清空失效编号，受影响 1 条。</h4>
+         <div class="entry-amend-impact-table">
+           <table aria-labelledby="entry-amend-impact-updates">
+             <thead><tr><th scope="col">中心</th><th scope="col">试验参与者</th><th scope="col">访视</th><th scope="col">表单</th><th scope="col">序号</th><th scope="col">变更字段</th></tr></thead>
+             <tbody><tr><td>01</td><td>001</td><td>SCR</td><td>血常规</td><td>1</td><td>自动计算年龄</td></tr></tbody>
+           </table>
+         </div>
+       </section>
+       <section aria-labelledby="entry-amend-impact-frozen">
+         <h4 id="entry-amend-impact-frozen">已冻结，只登记提醒，受影响 0 条。</h4>
+         <p class="entry-amend-impact-empty">无</p>
+       </section>
+     </div>
+     <footer><button type="button" value="discard">放弃修改</button><button type="button" value="save" class="primary">确认更新</button></footer>`;
+ document.body.append(amendmentImpactDialog);
+ amendmentImpactDialog.querySelectorAll('button').forEach(button=>{
+   button.onclick=()=>amendmentImpactDialog.close(button.value);
+ });
+ amendmentImpactDialog.addEventListener('close',()=>{
+   if(!amendmentTargets().length)return;
+   if(amendmentImpactDialog.returnValue==='discard'){
+     discardFieldChanges();
+     return;
+   }
+   window.showQuietDialog(amendmentDialog);
+   if(amendmentImpactDialog.returnValue==='save')saveAmendment();
+   else amendmentSave.focus();
+ });
+ openAmendmentSave.onclick=()=>{
+   const targets=amendmentTargets();
+   if(!targets.length)return;
+   const missing=targets.filter(index=>fieldIsRequired(index)&&fieldIsEmpty(index));
+   amendmentError.textContent=missing.length?'请返回修改并填写必填项：'+missing.map(amendmentLabel).join('、'):'';
+   renderAmendmentReview();updateAmendment();window.showQuietDialog(amendmentDialog);
+ };
+ const discardDialog=document.createElement('dialog');
+ discardDialog.className='entry-amend-discard';
+ discardDialog.innerHTML='<header><h3>放弃修改</h3><button type="button" data-discard-cancel aria-label="取消">×</button></header><div class="entry-amend-discard-copy">当前表单有未保存修改，确定放弃吗？</div><footer><button type="button" data-discard-cancel>继续修改</button><button type="button" data-discard-confirm>放弃修改</button></footer>';
+ document.body.append(discardDialog);
+ let pendingCrfLeave=null;
+ function confirmDiscard(leave){
+   pendingCrfLeave=leave;window.showQuietDialog(discardDialog);
+ }
+ discardDialog.querySelectorAll('[data-discard-cancel]').forEach(button=>button.addEventListener('click',()=>{pendingCrfLeave=null;discardDialog.close();}));
+ discardDialog.querySelector('[data-discard-confirm]').addEventListener('click',()=>{
+   const leave=pendingCrfLeave;pendingCrfLeave=null;discardDialog.close();discardFieldChanges();leave?.();
+ });
+ discardDialog.addEventListener('cancel',()=>{pendingCrfLeave=null;});
+ amendmentCancel.onclick=()=>discardFieldChanges();
+ window.requestCrfSelection=(target,leave)=>{
+   if(target.cycle===activeCycle&&target.name===activeCrf){leave();return true;}
+   if(amendmentSession?.saving)return false;
+   if(amendmentTargets().length){confirmDiscard(leave);return false;}
+   leave();return true;
+ };
+ amendmentSave.onclick=()=>{
+   if(amendmentSave.disabled)return;
+   const scope=new URLSearchParams(location.search);
+   // Fixed preview of an impact assessment for the screening-vitals demo.
+   if(scope.get('project')==='CT-2026-001'&&(scope.get('id')||'S001')==='S001'&&
+      activeCycle===0&&activeCrf==='生命体征'&&amendmentTargets().includes(1)){
+     amendmentImpactDialog.returnValue='';
+     amendmentDialog.close();
+     window.showQuietDialog(amendmentImpactDialog);
+     return;
+   }
+   saveAmendment();
+ };
+ async function saveAmendment(){
+   if(amendmentSave.disabled)return;
+   const session=amendmentSession,cycle=activeCycle,name=activeCrf;
+   const catalog=window.participantCrfCatalog;
+   const changes=amendmentTargets().map(index=>({index,value:readField(index),before:session.original[index],field:amendmentLabel(index)}));
+   const reason=amendmentValue('reason');
+   const choice=amendmentValue('source')==='是'?sourcePicker.choice:null;
+   amendmentError.textContent='';
+   session.saving=true;
+   amendmentForm.inert=true;
+   updateAmendment();
+   let attachment,saved=false;
+   try{
      if(choice){
-       meta={id:'field-'+crypto.randomUUID(),name:choice.name,pdf:Boolean(choice.pdf),sourceType:choice.sourceType,
-         referenced:choice.sourceType==='external'||Boolean(choice.referenced),originalId:choice.id,sourcePlanId:choice.sourcePlanId,
-         sourceRecordId:choice.sourceRecordId};
-       saving=true;updateSave();panel.inert=true;
-       try{
-         blob=choice.file;
-         if(!blob&&/^(blob|data):/.test(choice.url||'')){
-           const response=await fetch(choice.url);
-           if(!response.ok)throw new Error('源资料无法读取');
-           blob=await response.blob();
-         }
-         if(blob)await sourceBlob(meta.id,blob);
-         else if(choice.kind==='form')Object.assign(meta,{kind:'form',questions:choice.questions});
-         else meta.url=choice.url;
-       }catch{message('未能保存源资料，请重试');return;}
-       finally{saving=false;panel.inert=false;updateSave();}
-       if(!panel.isConnected||cycle!==activeCycle||name!==activeCrf)return;
+       try{attachment=await prepareAmendmentSource(choice);}
+       catch{if(amendmentSession===session)amendmentError.textContent='未能保存源资料，请重试';return;}
      }
+     if(amendmentSession!==session||cycle!==activeCycle||name!==activeCrf)return;
      const record=catalog.read(cycle,name);
-     if(!amendableStates.has(catalog.displayState(record)))return;
-     const updated={...record};
-     const value=readField(index);
-     if(index===lymphIndex)updated.radios=lymphInputs.map(input=>input.checked);
-     else {updated.values=[...(record.values||[])];updated.values[index]=value;}
-     const previousSource=record.fieldSources?.[index]?.id||record.sourceChoiceSources?.[index]?.fileId||origins.get(index)?.file;
+     if(!amendableStates.has(catalog.displayState(record))){amendmentError.textContent='当前 CRF 状态已变更，无法保存修改';return;}
+     const updated={...record,values:[...(record.values||[])],history:[...(record.history||[])],updatedAt:new Date().toISOString()};
+     const previousSources=new Set();
+     const meta=attachment?.meta;
      if(meta){
-       updated.fieldSources={...record.fieldSources,[index]:meta};
-       if(record.sourceChoiceSources?.[index]){
-         updated.sourceChoiceSources={...record.sourceChoiceSources};
+       updated.fieldSources={...record.fieldSources};
+       updated.sourceChoiceSources={...record.sourceChoiceSources};
+     }
+     for(const {index,value,before,field} of changes){
+       if(index===lymphIndex)updated.radios=lymphInputs.map((_,i)=>i===value);
+       else updated.values[index]=value;
+       const previousSource=record.fieldSources?.[index]?.id||record.sourceChoiceSources?.[index]?.fileId||origins.get(index)?.file;
+       if(meta){
+         previousSources.add(previousSource);
+         updated.fieldSources[index]=meta;
          delete updated.sourceChoiceSources[index];
        }
+       updated.history.push({action:'修改字段',field,before,after:value,reason,sourceChanged:Boolean(meta),
+         ...(meta?{previousSource,newSource:meta.id}:{}),at:updated.updatedAt,operator:'当前个案'});
      }
-     updated.updatedAt=new Date().toISOString();
-     updated.history=[...(record.history||[]),{action:'修改字段',field:index===lymphIndex?'是否伴淋巴结肿大':labels[index],
-       before:original,after:value,reason:selection('reason'),sourceChanged:selection('source')==='是',
-       ...(meta?{previousSource,newSource:meta.id}:{}),at:updated.updatedAt,operator:'当前个案'}];
      try{catalog.save(cycle,name,updated);}
-     catch{message('未能保存修改，请重试');return;}
-     if(index===lymphIndex)lymphOriginal=value;
+     catch{amendmentError.textContent='未能保存修改，请重试';return;}
+     saved=true;
      if(meta){
-       const oldAttachment=files.find(file=>file.fieldAttachment&&file.id===previousSource);
-       if(oldAttachment&&!Object.values(updated.fieldSources).some(item=>item.id===previousSource)){
-         files=files.filter(file=>file!==oldAttachment);
-         if(oldAttachment.url?.startsWith('blob:'))URL.revokeObjectURL(oldAttachment.url);
-       }
-       attachFieldSource(index,meta,blob);
+       const remainingSources=new Set(Object.values(updated.fieldSources).map(item=>item.id));
+       files=files.filter(file=>{
+         if(!file.fieldAttachment||!previousSources.has(file.id)||remainingSources.has(file.id))return true;
+         if(file.url?.startsWith('blob:'))URL.revokeObjectURL(file.url);
+         return false;
+       });
+       changes.forEach(({index})=>attachFieldSource(index,meta,attachment.blob));
        select(meta.id);
      }
-     removeChange(index);message('修改已保存');
-   };
+     discardFieldChanges(false);
+     message('已保存 '+changes.length+' 个字段的修改');
+   }finally{
+     if(amendmentSession===session){
+       session.saving=false;
+       amendmentForm.inert=false;
+       updateAmendment();
+     }
+     if(!saved&&attachment?.blob)sourceBlob(attachment.meta.id,null).catch(()=>{});
+   }
  }
- // Let focus move between the input and its options without dismissing the editor.
- [...fields.map(field=>field.closest('.data-form-row')),lymphRow].forEach((row,index)=>{
-   row.addEventListener('focusout',event=>{
-     const change=pendingChanges.get(index);
-     if(!change || row.contains(event.relatedTarget))return;
-     setTimeout(()=>{
-       if(pendingChanges.get(index)===change && !change.previewing && !change.panel.querySelector('input:checked') && !row.contains(document.activeElement) && readField(index)===change.original)
-         removeChange(index);
-     },0);
-   });
- });
  fields.forEach((field,index)=>{
    field.addEventListener('focus',()=>{
-     if(!amendableStates.has(amendmentState))return;
+     if(!isSubmitted()||amendmentSession?.saving)return;
      field.readOnly=false;
-     showChange(index,field.value);
+     beginFieldChange(index);
    });
-   field.addEventListener('input',()=>pendingChanges.get(index)?.updateSave());
+   field.addEventListener('input',()=>{if(isSubmitted())updateAmendment();});
    field.addEventListener('blur',()=>{
-     if(!amendableStates.has(amendmentState))return;
+     if(!isSubmitted())return;
      field.readOnly=true;
-     const change=pendingChanges.get(index);
-     if(!change)return;
-     if(!field.value.trim())field.value=fieldIsRequired(index)?change.original:'';
-     change.updateSave();
+     if(!amendmentSession)return;
+     updateAmendment();
    });
  });
- let lymphOriginal=-1;
  lymphInputs.forEach(input=>{
-   input.addEventListener('focus',()=>{
-     if(amendableStates.has(amendmentState))showChange(lymphIndex,lymphOriginal);
-   });
-   input.addEventListener('change',()=>{
-     if(amendableStates.has(amendmentState)){
-       showChange(lymphIndex,lymphOriginal);
-       pendingChanges.get(lymphIndex).updateSave();
-     }
-   });
+   input.addEventListener('focus',()=>{if(isSubmitted())beginFieldChange(lymphIndex);});
+   input.addEventListener('change',()=>{if(isSubmitted())updateAmendment();});
+ });
+ lymphRow.addEventListener('pointerdown',event=>{
+   if(isSubmitted()&&event.target.closest('.data-radio-row'))beginFieldChange(lymphIndex);
  });
  function setReadOnlyState(state) {
   amendmentState=state;
   const exempt=state==='无需录入';
   panel.hidden=exempt;
   panel.parentElement.classList.toggle('is-entry-exempt',exempt);
-  lymphOriginal=readField(lymphIndex);
   workspace.classList.toggle('is-amendable-crf',amendableStates.has(state));
   const readOnly = readOnlyStates.has(state);
   fields.forEach(field => { field.readOnly = readOnly; });
@@ -886,6 +1003,7 @@
   status.classList.toggle('is-committed', ['已提交','已SDV','已电子签名'].includes(state));
   status.classList.toggle('is-frozen', state === '已冻结');
   updateSourceChoiceControls();
+  updateAmendment();
  }
  const key='journey-v2-clinical-entry-draft-'+new URLSearchParams(location.search).get('project')+':'+new URLSearchParams(location.search).get('id');
  function saveCrfRecord(record,action){

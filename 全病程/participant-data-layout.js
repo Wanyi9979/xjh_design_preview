@@ -33,7 +33,7 @@
  const visitName = document.createElement('span');
  const amendmentHint = document.createElement('span');
  amendmentHint.className = 'profile-data-amendment-hint';
- amendmentHint.textContent = '点击字段可修改数据，修改时需填写原因。';
+ amendmentHint.textContent = '点击字段可修改数据';
  context.append(visitName, amendmentHint);
  form.querySelector('.data-form-head').after(context);
  const updateContext = () => {

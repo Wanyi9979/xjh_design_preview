@@ -15,7 +15,6 @@
 .vm-batch-symbol.is-warning{background:#fff2dc;color:#a95b12}
 .vm-batch-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .vm-batch-actions button{padding:3px 7px;border:1px solid #dfe8f4;border-radius:4px;background:#f6f9ff;color:var(--brand-primary);cursor:pointer;font:inherit}
-.vm-batch-choice{display:grid;gap:6px}.vm-batch-choice button{min-height:30px;text-align:left;padding:5px 9px}
 .vm-toast{position:fixed;left:50%;bottom:35px;transform:translateX(-50%);z-index:999;background:#243447;color:white;border-radius:6px;padding:9px 16px;font-size:13px}
 .entry-rail.vm-rail{overflow:hidden;gap:8px}
 .vm-scroll{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-width:none}
