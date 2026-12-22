@@ -38,7 +38,7 @@
 <script src="dialog-focus.js"></script><script src="required-fields.js?v=1"></script>
 <script src="demo-participant-identity.js?v=1"></script><script src="visit-protocols.js?v=demo-identity-1"></script>
 <script src="shared-scope.js?v=platform-index-5"></script><script src="app-shell.js?v=platform-index-5"></script><link rel="stylesheet" href="aggregate-navigation.css?v=scope-transition-3">
-<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=amendment-dialogs-3"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=shared-query-dialog-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=amend-impact-1"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=cycle-query-count-1"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script>
+<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=amendment-dialogs-3"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=shared-query-dialog-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=crf-no-entry-1"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=cycle-query-count-1"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script>
 </head>
 <body>
   
@@ -97,6 +97,13 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
         selectedCrfName = sourceForm;
       }
     }
+    const ctDemoSource='vm-example-2-CT-check-primary';
+    const ctDemoValues=['2026/08/03','','1','右肺中叶结节影，建议结合既往影像评估疗效。'];
+    const ctDemoOrigins=params.get('project')==='CT-2026-001'&&id==='S001' ? {
+      0:{fileId:ctDemoSource,rect:[5,30,33,4],value:ctDemoValues[0]},
+      2:{fileId:ctDemoSource,rect:[40,57,13,4],value:ctDemoValues[2]},
+      3:{fileId:ctDemoSource,rect:[5,76,77,4],value:ctDemoValues[3]}
+    } : undefined;
     const crfExamples={
       '0:生命体征':{state:'已SDV',values:['2026/07/15','36.6','72','118/76'],radios:[]},
       '0:血常规':{state:'已提交',values:['2026/07/15','6.0','125','210'],radios:[]},
@@ -105,7 +112,7 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
       '1:生命体征':{state:'已电子签名',values:['2026/07/20','36.8','76','120/80'],radios:[]},
       '1:不良事件':{state:'已冻结',values:['2026/07/20','轻度恶心','已缓解','无需额外处理'],radios:[false,true]},
       '1:用药记录':{state:'未录入',values:[],radios:[]},
-      '2:CT检查':{state:'草稿',values:['2026/07/20','','1','右肺中叶结节，考虑占位性病变，建议结合临床。'],radios:[false,true]},
+      '2:CT检查':{state:'草稿',values:ctDemoValues,radios:[false,true],sourceChoiceSources:ctDemoOrigins},
       '2:实验室检查':{state:'已提交',values:['2026/07/20','正常','肝肾功能正常','无异常'],radios:[]},
       '2:体格检查':{state:'未录入',values:[],radios:[]}
     };
@@ -214,10 +221,19 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
       localStorage.setItem('journey-v2-clinical-entry-draft-'+params.get('project')+':'+params.get('id')+':'+cycle+':'+name,JSON.stringify(record));
       return record;
     }
+    // Restore the example when an older demo has an empty CT draft saved.
+    if(ctDemoOrigins){
+      const draft=crfSaved(2,'CT检查');
+      if(crfDisplayState(draft)==='草稿'&&!draft.values?.some(value=>String(value??'').trim())&&
+         !(draft.history||[]).some(item=>item.action==='标记无需录入'||item.action==='取消无需录入')){
+        try{saveCrf(2,'CT检查',{...draft,values:ctDemoValues,radios:[false,true],
+          draftMissingRequired:[1],sourceChoiceSources:ctDemoOrigins});}catch{}
+      }
+    }
     window.participantCrfCatalog = {visits:entryGroups, read:crfSaved, save:saveCrf, displayState:crfDisplayState, isEntryComplete, states:crfStates, open:openDataEntry, queryFields, pendingQueryFields, queryBadge:crfQueryBadge, refreshQueryCounts};
     renderDataEntry();
 </script>
-<link rel="stylesheet" href="visit-materials.css?v=16"><script src="visit-document-text.js?v=replacement-ocr-1"></script><script src="visit-materials.js?v=visit-batch-picker-1"></script><script src="data-entry.js?v=amend-impact-3"></script>
+<link rel="stylesheet" href="visit-materials.css?v=16"><script src="visit-document-text.js?v=replacement-ocr-1"></script><script src="visit-materials.js?v=visit-batch-picker-1"></script><script src="data-entry.js?v=crf-demo-prefill-5"></script>
 <script src="source-data.js?v=quiet-open-2"></script>
 <link rel="stylesheet" href="participant-task-create.css?v=1"><script src="task-template-catalog.js?v=1"></script><script src="participant-task-schedule.js?v=1"></script><script src="participant-task-create.js?v=direct-issue-2"></script><script src="participant-tasks.js?v=ended-tasks-25"></script>
 <script src="workbench-task-policy.js?v=ended-tasks-25"></script><script src="workbench-task-dialogs.js?v=fixed-visit-date-31"></script>
