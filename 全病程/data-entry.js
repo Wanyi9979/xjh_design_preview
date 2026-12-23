@@ -131,7 +131,50 @@
  document.addEventListener('click',event=>{if(sourceChoicePopover.hidden)return;if(sourceChoicePopover.contains(event.target)||event.target.closest('.entry-source-choice'))return;closeSourceChoicePopover();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!sourceChoicePopover.hidden)closeSourceChoicePopover();});
  window.addEventListener('resize',positionSourceChoicePopover);window.addEventListener('scroll',positionSourceChoicePopover,true);
- function selectCrf({cycle,name}){discardFieldChanges();closeSourceChoicePopover();if(amendmentState&&(activeCrf!==name||activeCycle!==cycle))crfStates.set(activeCycle+':'+activeCrf,{values:fields.map(f=>f.value),radios:[...workspace.querySelectorAll('input[name=lymph]')].map(r=>r.checked),files,selected,origins:new Map(origins),draftMissingRequired:[...draftMissingRequired],sourceChoiceResolved:[...resolvedSourceChoiceFields]});activeCrf=name;activeCycle=cycle;const scope=cycle+':'+name,session=crfStates.get(scope);crfStates.delete(scope);let record={};try{record=window.participantCrfCatalog.read(cycle,name)||{};}catch{}let saved=session?{...record,...session,state:record.state}:record;const titles=name==='血常规'?['检查日期','白细胞计数（×10⁹/L）','血红蛋白（g/L）','血小板计数（×10⁹/L）']:name==='生命体征'?['测量日期','体温（℃）','脉搏（次/分）','血压（mmHg）']:name==='CT检查'?['检查日期','肿瘤大小','结节数目','影像结论']:['记录日期','检查结果','补充记录','备注'];labels.splice(0,4,...titles);fields.forEach((f,i)=>{const label=f.previousElementSibling;label.firstChild.textContent=titles[i]+' ';f.value=saved?.values?.[i]||'';});workspace.querySelectorAll('input[name=lymph]').forEach((r,i)=>r.checked=saved?.radios?.[i]||false);lymphRow.hidden=name!=='CT检查';files=saved?.files||[];selected=saved?.selected||null;origins.clear();saved?.origins?.forEach((v,k)=>origins.set(k,v));draftMissingRequired=new Set(saved?.draftMissingRequired||[]);refreshDraftMissing();source=null;zoom=1;rotation=0;status.innerHTML='<i></i>';status.classList.remove('is-filled');const displayState=window.participantCrfCatalog.displayState(record);status.textContent=displayState;setReadOnlyState(displayState);configureSourceChoice(cycle,name,saved,displayState);if(fields.some(f=>f.value))status.classList.add('is-filled');refreshFieldQueries();buttons[1].textContent='提交数据';buttons[1].dataset.phase='submit';render(); }
+ function selectCrf({cycle,name}){
+   discardFieldChanges();
+   closeSourceChoicePopover();
+   if(amendmentState&&(activeCrf!==name||activeCycle!==cycle)){
+     crfStates.set(activeCycle+':'+activeCrf,{
+       values:fields.map(f=>f.value),radios:lymphInputs.map(r=>r.checked),files,selected,origins:new Map(origins),
+       draftMissingRequired:[...draftMissingRequired],sourceChoiceResolved:[...resolvedSourceChoiceFields]
+     });
+   }
+   activeCrf=name;
+   activeCycle=cycle;
+   const scope=cycle+':'+name,session=crfStates.get(scope);
+   crfStates.delete(scope);
+   const catalog=window.participantCrfCatalog,record=catalog.read(cycle,name);
+   const saved=session?{...record,...session}:record;
+   const template=catalog.templateName(cycle,name);
+   const titles=template==='血常规'?['检查日期','白细胞计数（×10⁹/L）','血红蛋白（g/L）','血小板计数（×10⁹/L）']:
+     template==='生命体征'?['测量日期','体温（℃）','脉搏（次/分）','血压（mmHg）']:
+     template==='CT检查'?['检查日期','肿瘤大小','结节数目','影像结论']:['记录日期','检查结果','补充记录','备注'];
+   labels.splice(0,4,...titles);
+   fields.forEach((field,index)=>{
+     field.previousElementSibling.firstChild.textContent=titles[index]+' ';
+     field.value=saved.values?.[index]||'';
+   });
+   lymphInputs.forEach((r,index)=>{r.checked=Boolean(saved.radios?.[index]);});
+   lymphRow.hidden=template!=='CT检查';
+   files=saved.files||[];
+   selected=saved.selected||null;
+   origins.clear();
+   saved.origins?.forEach((value,index)=>origins.set(index,value));
+   draftMissingRequired=new Set(saved.draftMissingRequired||[]);
+   refreshDraftMissing();
+   source=null;zoom=1;rotation=0;
+   const displayState=catalog.displayState(record);
+   status.textContent=displayState;
+   status.classList.remove('is-filled');
+   setReadOnlyState(displayState);
+   configureSourceChoice(cycle,name,saved,displayState);
+   if(fields.some(field=>field.value))markFilled();
+   refreshFieldQueries();
+   buttons[1].textContent='提交数据';
+   buttons[1].dataset.phase='submit';
+   render();
+ }
  window.addEventListener('journey-v2-clinical-crf-select',e=>{
    const {cycle,name}=e.detail;
    if(cycle===activeCycle&&name===activeCrf&&amendmentTargets().length)return;
@@ -139,12 +182,13 @@
    const catalog=window.participantCrfCatalog,record=catalog.read(cycle,name);
    const state=catalog.displayState(record);
    if(state==='无需录入')return;
+   const isOriginal=catalog.templateName(cycle,name)===name;
    const ctDemoSource=record.sourceChoiceSources?.[0]?.fileId;
    if(state==='草稿'&&ctDemoSource==='vm-example-2-CT-check-primary'&&materials.items.has(ctDemoSource)){
      if(selected==null)select(ctDemoSource);
-   }else if(state!=='未录入'&&!files.length){
+   }else if(isOriginal&&state!=='未录入'&&!files.length){
      demo(false);
-   }else if(['已提交','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){
+   }else if(isOriginal&&['已提交','已SDV','已电子签名','已冻结'].includes(state)&&files.length&&!files[0].supplement&&!origins.size){
      const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];
      fields.forEach((field,i)=>{if(field.value)origins.set(i,{file:files[0].id,rect:rects[i]});});
      refreshSources();
@@ -155,6 +199,7 @@
  function markFilled(){status.classList.add('is-filled');}
  function refreshSources(){workspace.querySelectorAll('.entry-source').forEach(b=>{const index=+b.dataset.field;b.hidden=!origins.has(index)||pendingSourceChoices.has(index);b.setAttribute('aria-pressed',String(source===index));});}
  function message(t){workspace.querySelector('.entry-feedback')?.remove();const el=document.createElement('div');el.className='entry-feedback';el.role='status';el.textContent=t;(panel.hidden?amendmentForm:panel).append(el);setTimeout(()=>el.remove(),4000);}
+ window.addEventListener('crf-entry-feedback',event=>message(event.detail));
  function select(id){
    const scrollTop=panel.querySelector('.vm-scroll')?.scrollTop||0;
    selected=id;source=null;zoom=1;rotation=0;render();
@@ -652,7 +697,7 @@
  function clearDraftMissing(index){
   if(!draftMissingRequired.delete(index))return;
   (index===lymphIndex?lymphRow:fields[index]?.closest('.data-form-row'))?.classList.remove('is-draft-required-missing');
-  try{const recordKey=key+':'+activeCycle+':'+activeCrf;const record=JSON.parse(localStorage.getItem(recordKey)||'{}');record.draftMissingRequired=[...draftMissingRequired];localStorage.setItem(recordKey,JSON.stringify(record));}catch{}
+  try{const catalog=window.participantCrfCatalog;const record=catalog.read(activeCycle,activeCrf);catalog.save(activeCycle,activeCrf,{...record,draftMissingRequired:[...draftMissingRequired]});}catch{}
  }
  function fieldIsRequired(index) {
    const row=index===lymphIndex?lymphRow:fields[index].closest('.data-form-row');
@@ -1115,13 +1160,12 @@
   updateSourceChoiceControls();
   updateAmendment();
  }
- const key='journey-v2-clinical-entry-draft-'+new URLSearchParams(location.search).get('project')+':'+new URLSearchParams(location.search).get('id');
  function saveCrfRecord(record,action){
-  const recordKey=key+':'+activeCycle+':'+activeCrf;
-  const previous=window.participantCrfCatalog.read(activeCycle,activeCrf);
-  record.updatedAt=new Date().toISOString();
-  record.history=[...(previous.history||[]),{action,at:new Date().toLocaleString('sv-SE'),operator:'当前个案'}];
-  localStorage.setItem(recordKey,JSON.stringify({...previous,...record}));
+  const catalog=window.participantCrfCatalog;
+  const previous=catalog.read(activeCycle,activeCrf);
+  const updatedAt=new Date().toISOString();
+  const history=[...(previous.history||[]),{action,at:new Date().toLocaleString('sv-SE'),operator:'当前个案'}];
+  catalog.save(activeCycle,activeCrf,{...previous,...record,updatedAt,history});
  }
  function saveDraft(){
   if(workspace.classList.contains('is-readonly-crf'))return false;

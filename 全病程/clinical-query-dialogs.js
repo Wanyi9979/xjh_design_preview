@@ -96,11 +96,12 @@
       if (fromWorkbench) params.set('from', 'workbench');
       const facts = [['中心编号', row.centerCode], ['参与者编号', row.id],
         ['访视编号', row.visitCode], ['CRF页码', row.crfPage], ['质疑来自', row.issuer + ' · ' + row.issued],
-        ['质疑状态', 'OPEN'], ['Query相关变量', row.variable], ['质疑描述', row.description]];
+        ['质疑状态', 'OPEN']];
       resolveDialog.querySelector('dl').innerHTML = facts.map(([label, value]) =>
         `<div><dt>${label}</dt><dd>${safe(value ?? '—')}</dd></div>`).join('') +
         `<div><dt>CRF数据</dt><dd><a href="participant.html?${safe(params.toString())}" target="_blank" rel="noopener">${safe(row.formName)}</a></dd></div>` +
-        '<div><dt>质疑全过程</dt><dd><button type="button" class="wb-query-action wb-query-history-link" data-query-view-history aria-haspopup="dialog">查看过程</button></dd></div>';
+        '<div><dt>质疑全过程</dt><dd><button type="button" class="wb-query-action wb-query-history-link" data-query-view-history aria-haspopup="dialog">查看过程</button></dd></div>' +
+        `<div class="wb-query-description"><dt>质疑描述</dt><dd>${safe(row.description ?? '—')}</dd></div>`;
       window.showQuietDialog(resolveDialog);
     }
     resolveDialog.addEventListener('click', event => {

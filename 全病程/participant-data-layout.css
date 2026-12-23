@@ -18,6 +18,10 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-cycle-head .count { flex: none; margin-left: auto; }
 .participant-overview-layout .data-crf-card { height: 34px; padding: 0 10px 0 24px; margin: 2px 0; background: transparent; font-size: 12px; border-radius: 4px; }
 .participant-overview-layout .data-crf-card[aria-selected=true] { color: var(--brand-primary); background: #eaf2ff; }
+.data-crf-repeat-row { position:relative; }
+.data-crf-repeat-row:has(>.data-crf-card[hidden]) { display:none; }
+.data-crf-repeat { position:absolute; top:50%; left:3px; z-index:1; transform:translateY(-50%); width:19px; height:22px; display:grid; place-items:center; padding:0; border:0; border-radius:4px; background:transparent; color:var(--brand-primary); font-size:16px; line-height:1; }
+.data-crf-repeat:hover { background:var(--brand-primary-soft); }
 .participant-overview-layout .data-add-visit { flex: none; height: 32px; margin-top: auto; border: 1px solid #e1e8f2; border-radius: 5px; background: white; }
 .participant-overview-layout .data-entry-main { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(280px, 46.3%) minmax(320px, 1fr); overflow: hidden; }
 .participant-overview-layout .data-form-panel { display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0; padding: 0; overflow: hidden; border-right: 1px solid #e8edf4; background: white; }
