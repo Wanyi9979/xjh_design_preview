@@ -90,7 +90,7 @@
       const handling=store.itemExecutionResults(visit)[name];
       const done = handling?.type ? handling.type==='done' : (!Object.keys(visit.itemResults||{}).length&&visit.partialHandling?.type!=='none'&&store.status(visit) === 'completed') || (visit.completedItems || []).includes(name) || record.state === '已完成' || linked.some(task => task.state === 'done');
       const dataState = crfCatalog.displayState(record);
-      const queryCount = crfCatalog.pendingQueryFields(cycle, name, dataState).size;
+      const queryCount = crfCatalog.pendingQueryCount(cycle, name, dataState);
       return {name, cycle, done, record, dataState, queryCount};
     });
   }
@@ -147,7 +147,7 @@
     if (querySummary) {
       const count = countVisitQueries(crfs);
       querySummary.querySelector('[data-visit-query-count]').textContent = count;
-      querySummary.setAttribute('aria-label', `待处理质疑 ${count} 个字段`);
+      querySummary.setAttribute('aria-label', `待处理质疑 ${count} 条`);
       querySummary.hidden = count === 0;
     }
     journeyView.querySelector('[data-profile-crf-count]').textContent = `共 ${crfs.length} 项`;

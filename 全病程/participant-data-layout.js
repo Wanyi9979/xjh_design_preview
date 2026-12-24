@@ -43,4 +43,20 @@
  };
  window.addEventListener('journey-v2-clinical-crf-select', updateContext);
  updateContext();
+
+ const queryParams=new URLSearchParams(location.search);
+ const fieldIndex=queryParams.get('crfField');
+ const selected=workspace.querySelector('.data-crf-card[aria-selected=true]');
+ if(queryParams.get('tab')==='data-entry'&&/^\d+$/.test(fieldIndex??'')&&
+    selected?.dataset.crf===queryParams.get('crfName')&&
+    selected.closest('.data-cycle-group')?.querySelector('.data-cycle-name')?.textContent===queryParams.get('visitName')){
+  const row=document.getElementById('entry-field-'+fieldIndex)?.closest('.data-form-row');
+  if(row){
+   row.classList.add('is-query-target');
+   requestAnimationFrame(()=>row.scrollIntoView({block:'nearest'}));
+   window.addEventListener('journey-v2-clinical-crf-select',({detail})=>{
+    if(detail.name!==selected.dataset.crf||detail.cycle!==Number(selected.dataset.dataVisit))row.classList.remove('is-query-target');
+   });
+  }
+ }
 })();

@@ -17,15 +17,7 @@
     const demoCenterCodes = new Map([['第一医院', '001'], ['第二医院', '002'], ['肿瘤专科医院', '003']]);
     const demoCrfPages = new Map([['筛选期:生命体征', '1'], ['筛选期:血常规', '2'],
       ['第1周期第1天（C1D1）:生命体征', '1'], ['第1周期第1天（C1D1）:用药记录', '3']]);
-    return [
-      {queryId:'query-001',variable:'VS.SYSBP（收缩压）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'新增变量测试',description:'不为空',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
-      {queryId:'query-002',variable:'VS.TEMP（体温）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
-      {queryId:'query-003',variable:'LB.HB（血红蛋白）',state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'血常规',title:'HB',description:'HB缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:14',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
-      {queryId:'query-004',variable:'CM.CMTRT（用药名称）',state:'open',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-01 14:02:08',answerer:'-',answered:'-',closer:'-',closed:'-',days:'15',violation:'-',version:'1.19'},
-      {state:'resolved',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'新增变量测试',description:'不为空',solution:'数据已修改 DATA CHANGE',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'SYS',answered:'2026-12-11 18:06:02',closer:'SYS',closed:'2026-12-11 18:06:16',days:'5',violation:'-',version:'1.20'},
-      {state:'resolved',id:'S015',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'已补充数据',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-25 18:26:24',answerer:'YHM',answered:'2026-11-26 09:15:11',closer:'SYS',closed:'2026-11-26 09:20:00',days:'21',violation:'-',version:'1.19'},
-      {state:'resolved',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'已确认并修正',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-20 14:02:08',answerer:'LQY',answered:'2026-11-21 11:32:06',closer:'SYS',closed:'2026-11-21 11:40:16',days:'15',violation:'-',version:'1.19'}
-    ].map(row => {
+    return demoQueries.map(row => {
       const person = directory.participants.find(person => person.study === row.projectId && person.id === row.id);
       return { ...row, participant: person?.initials || person?.name, participantStatus: person?.status,
         trial: directory.projectCatalog[row.projectId], centerCode: person?.centerCode || demoCenterCodes.get(person?.hospital),
@@ -33,6 +25,18 @@
         crfPage: demoCrfPages.get(`${row.visit}:${row.formName}`) };
     });
   }
+  const demoQueries = [
+      {queryId:'query-001',fields:[{name:'收缩压',index:3},{name:'舒张压',index:3}],state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'新增变量测试',description:'请核对收缩压、舒张压是否均已录入。',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-002',fields:[{name:'体温',index:1}],state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:35',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-003',fields:[{name:'血红蛋白',index:2}],state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'血常规',title:'HB',description:'HB缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-11 18:05:14',answerer:'-',answered:'-',closer:'-',closed:'-',days:'5',violation:'-',version:'1.20'},
+      {queryId:'query-004',fields:[{name:'用药名称'}],state:'open',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'-',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-01 14:02:08',answerer:'-',answered:'-',closer:'-',closed:'-',days:'15',violation:'-',version:'1.19'},
+      {queryId:'query-005',fields:[{name:'血压',index:3}],state:'open',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'血压源资料核对',description:'血压录入值与源资料记录不一致，请核对。',solution:'-',note:'-',queryType:'人工质疑',issuer:'项目监查员',issued:'2026-12-12 09:20:00',answerer:'-',answered:'-',closer:'-',closed:'-',days:'4',violation:'-',version:'1.20'},
+      {queryId:'query-006',fields:[{name:'血压',index:3}],state:'resolved',id:'S001',projectId:'CT-2026-001',visit:'筛选期',formName:'生命体征',title:'血压录入格式核对',description:'请核对血压是否按收缩压/舒张压的格式录入。',solution:'数据已修改 DATA CHANGE',note:'已按要求补全格式。',queryType:'系统质疑',issuer:'SYS',issued:'2026-12-10 10:15:00',answerer:'研究护士',answered:'2026-12-10 10:20:00',closer:'研究护士',closed:'2026-12-10 10:20:00',days:'6',violation:'-',version:'1.20'},
+      {state:'resolved',id:'S015',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'生命体征',title:'必填提醒3',description:'必填提醒3缺失，请确认！',solution:'已补充数据',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-25 18:26:24',answerer:'YHM',answered:'2026-11-26 09:15:11',closer:'SYS',closed:'2026-11-26 09:20:00',days:'21',violation:'-',version:'1.19'},
+      {state:'resolved',id:'S003',projectId:'CT-2026-001',visit:'第1周期第1天（C1D1）',formName:'用药记录',title:'系统必填质疑',description:'系统必填质疑缺失，请确认！',solution:'已确认并修正',note:'-',queryType:'系统质疑',issuer:'SYS',issued:'2026-11-20 14:02:08',answerer:'LQY',answered:'2026-11-21 11:32:06',closer:'SYS',closed:'2026-11-21 11:40:16',days:'15',violation:'-',version:'1.19'}
+  ];
+  const initiallyResolvedIds=new Set(demoQueries.filter(row=>row.queryId&&row.state==='resolved').map(row=>row.queryId));
+  function isResolved(row){return initiallyResolvedIds.has(row.queryId)||Boolean(storedResolution(row));}
 
   function create({fromWorkbench = false} = {}) {
     const template = document.createElement('template');
@@ -91,16 +95,23 @@
       activeQuery = row;
       resolveForm.reset();
       saveError.hidden = true;
-      const params = new URLSearchParams({ project: row.projectId, id: row.id, name: row.participant,
-        status: row.participantStatus, tab: 'data-entry', visitName: row.visit, crfName: row.formName });
-      if (fromWorkbench) params.set('from', 'workbench');
+      const fields = row.fields?.length ? row.fields : [{}];
+      const links = fields.map(field => {
+        const form = field.formName || row.formName;
+        if (!form) return '—';
+        const params = new URLSearchParams({ project: row.projectId, id: row.id, name: row.participant,
+          status: row.participantStatus, tab: 'data-entry', visitName: field.visit || row.visit, crfName: form });
+        if (fromWorkbench) params.set('from', 'workbench');
+        if (Number.isInteger(field.index)) params.set('crfField', field.index);
+        const label = field.name ? form + '-' + field.name : form;
+        return `<a href="participant.html?${safe(params.toString())}" target="_blank" rel="noopener">${safe(label)}</a>`;
+      }).join('、');
       const facts = [['中心编号', row.centerCode], ['参与者编号', row.id],
-        ['访视编号', row.visitCode], ['CRF页码', row.crfPage], ['质疑来自', row.issuer + ' · ' + row.issued],
-        ['质疑状态', 'OPEN']];
+        ['访视编号', row.visitCode], ['CRF页码', row.crfPage], ['质疑来自', row.issuer + ' · ' + row.issued]];
       resolveDialog.querySelector('dl').innerHTML = facts.map(([label, value]) =>
         `<div><dt>${label}</dt><dd>${safe(value ?? '—')}</dd></div>`).join('') +
-        `<div><dt>CRF数据</dt><dd><a href="participant.html?${safe(params.toString())}" target="_blank" rel="noopener">${safe(row.formName)}</a></dd></div>` +
-        '<div><dt>质疑全过程</dt><dd><button type="button" class="wb-query-action wb-query-history-link" data-query-view-history aria-haspopup="dialog">查看过程</button></dd></div>' +
+        '<div><dt>质疑状态</dt><dd class="wb-query-status-with-history">OPEN<button type="button" class="wb-query-action wb-query-history-link" data-query-view-history aria-haspopup="dialog">查看过程</button></dd></div>' +
+        `<div class="wb-query-field-links"><dt>质疑字段</dt><dd>${links}</dd></div>` +
         `<div class="wb-query-description"><dt>质疑描述</dt><dd>${safe(row.description ?? '—')}</dd></div>`;
       window.showQuietDialog(resolveDialog);
     }
@@ -134,5 +145,5 @@
     });
     return { openResolution, openHistory };
   }
-  window.clinicalQueryDialogs = { create, getRows, storagePrefix, storedResolution, resolvedQuery };
+  window.clinicalQueryDialogs = { create, getRows, storagePrefix, storedResolution, resolvedQuery, isResolved };
 })();

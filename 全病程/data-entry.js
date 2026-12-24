@@ -30,6 +30,13 @@
    const actions=document.createElement('span');
    actions.className='entry-field-actions';
    actions.innerHTML='<button type="button" class="entry-field-query" aria-label="处理质疑" title="处理质疑" hidden><img src="figma-clinical-assets/source-link.svg" alt=""></button><button type="button" class="entry-source" hidden>溯源</button><button type="button" class="entry-source-choice" data-field="'+i+'" aria-label="多个来源待确认" title="AI 从多份资料识别到不同结果，请核对后选择" hidden><img src="figma-clinical-assets/source-choice-warning.svg" alt=""><span>2个来源待确认</span><span aria-hidden="true">›</span></button>';
+   const queryButton=actions.querySelector('.entry-field-query');
+   queryButton.dataset.field=i;
+   const queryCount=document.createElement('span');
+   queryCount.className='entry-field-query-count';
+   queryCount.setAttribute('aria-hidden','true');
+   queryCount.hidden=true;
+   queryButton.append(queryCount);
    actions.querySelector('.entry-source').dataset.field=i;
    label.append(actions);
    input.addEventListener('input',()=>{
@@ -40,12 +47,26 @@
  function refreshFieldQueries(){
    const queries=window.participantCrfCatalog.queryFields(activeCycle,activeCrf);
    workspace.querySelectorAll('.entry-field-query').forEach((button,index)=>{
-     const query=queries.get(index);
-     button.dataset.queryId=query?.queryId||'';
-     button.classList.toggle('is-resolved',Boolean(query?.resolved));
-     button.title=query?.resolved?'查看质疑操作记录':'处理质疑';
+     const entries=queries.get(index)||[];
+     const pending=entries.filter(query=>!query.resolved).length;
+     const handled=entries.length-pending;
+     const resolved=pending===0&&handled>0;
+     const count=button.querySelector('.entry-field-query-count');
+     count.hidden=pending===0;
+     count.textContent=pending||'';
+     button.classList.toggle('is-resolved',resolved);
+     button.title=entries.length>1
+       ? '查看质疑：'+[pending?pending+' 条待处理':'',handled?handled+' 条已处理':''].filter(Boolean).join('，')
+       : (resolved?'查看质疑操作记录':'处理质疑');
      button.setAttribute('aria-label',button.title);
-     button.hidden=!query;
+     if(entries.length>1){
+       button.setAttribute('aria-haspopup','dialog');
+       button.setAttribute('aria-controls','entry-query-picker');
+       button.setAttribute('aria-expanded',String(queryPickerAnchor===button));
+     }else{
+       for(const attribute of ['aria-haspopup','aria-controls','aria-expanded'])button.removeAttribute(attribute);
+     }
+     button.hidden=!entries.length;
    });
  }
  let activeCrf='CT检查',activeCycle=2;const crfStates=new Map();
@@ -134,6 +155,7 @@
  function selectCrf({cycle,name}){
    discardFieldChanges();
    closeSourceChoicePopover();
+   closeQueryPicker();
    if(amendmentState&&(activeCrf!==name||activeCycle!==cycle)){
      crfStates.set(activeCycle+':'+activeCrf,{
        values:fields.map(f=>f.value),radios:lymphInputs.map(r=>r.checked),files,selected,origins:new Map(origins),
@@ -398,21 +420,80 @@
  function demo(fillExample=true){if(files.some(f=>f.demo)){select(files.find(f=>f.demo).id);return;}const samples=[{id:'demo-0',linkedCrfs:[{cycle:activeCycle,name:activeCrf},{cycle:0,name:'血常规'}],url:assets+'entry-lab-report.png',crfCount:2,name:'示例报告',state:'已识别',demo:true},{id:'demo-1',linkedCrfs:[{cycle:0,name:'生命体征'},{cycle:1,name:'不良事件'}],kind:'form',crfCount:2,name:'不良反应问卷',state:'已识别',demo:true,sourcePlanId:'survey',sourceRecordId:4,questions:[{title:'1.是否出现不适症状？',type:'单选',options:['选项1','选项2'],answers:[1]},{title:'2.您今天呕吐严重情况如何？',type:'多选',options:['选项1','选项2','选项'],answers:[1,2]}]}];files.push(...samples);const rects=[[11,2,52,5],[10.93,57.8,51.96,4.32],[10.93,67,24,5],[10.93,72,65,7]];['2026/07/20','2.5','1','右肺中叶结节，考虑占位性病变，建议结合临床。'].forEach((v,i)=>{if(fillExample&&!fields[i].value)fields[i].value=v;origins.set(i,{file:samples[0].id,rect:rects[i]});});if(!workspace.querySelector('input[name=lymph]:checked'))workspace.querySelectorAll('input[name=lymph]')[1].checked=true;markFilled();select(samples[0].id);source=1;render();}
  const querySource=window.clinicalQueryDialogs;
  const queryDialogs=querySource.create();
- function openQuery(button){
-   const queryId=button.dataset.queryId;
-   if(!queryId)return;
-   const row=querySource.getRows().find(item=>item.queryId===queryId);
-   if(!row)return;
+ const queryPicker=document.createElement('section');
+ queryPicker.id='entry-query-picker';
+ queryPicker.className='entry-query-picker';
+ queryPicker.popover='auto';
+ queryPicker.setAttribute('role','dialog');
+ queryPicker.setAttribute('aria-labelledby','entry-query-picker-title');
+ document.body.append(queryPicker);
+ let queryPickerAnchor=null;
+ let queryPickerRows=[];
+ function closeQueryPicker(){
+   if(queryPicker.matches(':popover-open'))queryPicker.hidePopover();
+ }
+ queryPicker.addEventListener('beforetoggle',e=>{
+   if(e.newState!=='closed')return;
+   queryPickerAnchor?.setAttribute('aria-expanded','false');
+   queryPickerAnchor=null;
+   queryPickerRows=[];
+ });
+ function positionQueryPicker(){
+   if(!queryPickerAnchor||!queryPicker.matches(':popover-open'))return;
+   const rect=queryPickerAnchor.getBoundingClientRect(),width=queryPicker.offsetWidth,height=queryPicker.offsetHeight;
+   const area=queryPickerAnchor.closest('.profile-data-fields')?.getBoundingClientRect();
+   if(area&&(rect.bottom<=area.top||rect.top>=area.bottom)){closeQueryPicker();return;}
+   let top=rect.bottom+6;
+   if(top+height>innerHeight-8)top=Math.max(8,rect.top-height-6);
+   queryPicker.style.top=top+'px';
+   queryPicker.style.left=Math.max(8,Math.min(rect.right-width,innerWidth-width-8))+'px';
+ }
+ window.addEventListener('resize',positionQueryPicker);
+ window.addEventListener('scroll',positionQueryPicker,true);
+ function showFieldQuery(row){
    const record=querySource.storedResolution(row);
    if(record)queryDialogs.openHistory(querySource.resolvedQuery(row,record));
+   else if(row.state==='resolved')queryDialogs.openHistory(row);
    else queryDialogs.openResolution(row);
  }
+ function openQuery(button){
+   if(queryPickerAnchor===button){closeQueryPicker();return;}
+   closeQueryPicker();
+   const entries=window.participantCrfCatalog.queryFields(activeCycle,activeCrf).get(Number(button.dataset.field))||[];
+   if(!entries.length)return;
+   const ids=new Set(entries.map(query=>query.queryId));
+   const handledIds=new Set(entries.filter(query=>query.resolved).map(query=>query.queryId));
+   const rows=querySource.getRows().filter(row=>ids.has(row.queryId)).sort((a,b)=>b.issued.localeCompare(a.issued));
+   if(rows.length===1){showFieldQuery(rows[0]);return;}
+   if(!rows.length)return;
+   const groups=[['待处理',rows.filter(row=>!handledIds.has(row.queryId))],['已处理',rows.filter(row=>handledIds.has(row.queryId))]];
+   queryPicker.innerHTML='<div id="entry-query-picker-title">字段质疑</div>'+groups.filter(([,group])=>group.length).map(([label,group])=>
+     `<section aria-label="${label}"><h4>${label}（${group.length}）</h4>
+     <ul>${group.map(row=>`<li><button type="button" data-field-query-choice="${rows.indexOf(row)}" aria-haspopup="dialog">
+       <span>${escape(row.description||row.title)}</span>
+       <small>发起：${escape(row.issuer)} · ${escape(row.issued)}</small>
+     </button></li>`).join('')}</ul></section>`).join('');
+   queryPickerRows=rows;
+   queryPickerAnchor=button;
+   button.setAttribute('aria-expanded','true');
+   queryPicker.showPopover({source:button});
+   positionQueryPicker();
+   queryPicker.querySelector('button')?.focus({preventScroll:true});
+ }
+ queryPicker.addEventListener('click',e=>{
+   const option=e.target.closest('[data-field-query-choice]');
+   const row=option&&queryPickerRows[Number(option.dataset.fieldQueryChoice)];
+   if(!row)return;
+   closeQueryPicker();
+   showFieldQuery(row);
+ });
  window.addEventListener('participant-query-resolution',()=>{
+   closeQueryPicker();
    refreshFieldQueries();
    window.participantCrfCatalog.refreshQueryCounts();
  });
  workspace.addEventListener('click',e=>{const choice=e.target.closest('.entry-source-choice');if(choice){openSourceChoicePopover(+choice.dataset.field);return;}const query=e.target.closest('.entry-field-query');if(query){openQuery(query);return;}const b=e.target.closest('.entry-source');if(!b)return;const origin=origins.get(+b.dataset.field);if(!origin)return;selected=materials.items.has(legacyKey({id:origin.file}))?legacyKey({id:origin.file}):origin.file;source=+b.dataset.field;zoom=1;rotation=0;render();});
- window.addEventListener('storage',event=>{if(event.key?.startsWith('journey-v2-query-resolution:'))refreshFieldQueries();});
+ window.addEventListener('storage',event=>{if(event.key?.startsWith(querySource.storagePrefix)){closeQueryPicker();refreshFieldQueries();}});
  panel.addEventListener('click',async e=>{const thumb=e.target.closest('[data-file]');if(thumb){select(thumb.dataset.file);return;}
  const retry=e.target.closest('[data-retry]');if(retry){materials.retry(materials.items.get(retry.dataset.retry));return;}
  if(e.target.closest('[data-action=current-link]')){

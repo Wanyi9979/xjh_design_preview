@@ -20,10 +20,11 @@ html[data-workbench-style=figma] .wb1-layout .wb1-task-workspace .wb-summary-que
 
 .wb-query-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 24px; margin:0; padding:16px; border:1px solid var(--border-default); border-radius:6px; background:#f7f8fa; font-size:12px; line-height:18px; }
 .wb-query-facts > div { display:flex; gap:16px; align-items:baseline; min-width:0; min-height:24px; }
-.wb-query-facts > .wb-query-description { grid-column:1 / -1; }
+.wb-query-facts > :is(.wb-query-field-links,.wb-query-description) { grid-column:1 / -1; }
 .wb-query-facts dt { flex:none; color:rgba(0,5,29,.45); }
 .wb-query-facts dd { margin:0; overflow-wrap:anywhere; color:rgba(0,5,9,.89); }
 .wb-query-facts a { color:var(--brand-primary); }
+.wb-query-status-with-history { display:inline-flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
 .wb-query-facts .wb-query-history-link { text-decoration:underline; text-underline-offset:2px; }
 dialog.wb-query-resolution, dialog[data-query-history-dialog] { background:#fff; }
 .wb-query-resolution select:required:invalid,

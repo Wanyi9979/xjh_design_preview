@@ -38,7 +38,7 @@
 <script src="dialog-focus.js"></script><script src="required-fields.js?v=1"></script>
 <script src="demo-participant-identity.js?v=1"></script><script src="visit-protocols.js?v=demo-identity-1"></script>
 <script src="shared-scope.js?v=platform-index-5"></script><script src="app-shell.js?v=platform-index-5"></script><link rel="stylesheet" href="aggregate-navigation.css?v=scope-transition-3">
-<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=amendment-dialogs-3"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=query-description-row-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=crf-repeat-1"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=cycle-query-count-1"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script>
+<link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="colors.css?v=restore-medical-blue-4"><link rel="stylesheet" href="navigation.css?v=square-collapsed-6"><style>.workbench-return{display:inline-flex;margin-bottom:12px;color:var(--brand-primary);font-size:12px;text-decoration:none}</style><link rel="stylesheet" href="centered-dialogs.css?v=amendment-dialogs-3"><style>[data-quiet-dialog]:focus,[data-quiet-dialog]:focus-visible{outline:none!important}</style><link rel="stylesheet" href="global-topbar.css?v=detail-scope-disabled-15"><link rel="stylesheet" href="participant-actions.css?v=enrollment-group-3"><link rel="stylesheet" href="participant-profile.css?v=soft-tab-shadow-16"><link rel="stylesheet" href="task-drawers.css?v=baseline-highlight-30"><link rel="stylesheet" href="participant-task-dialogs.css?v=aligned-date-adjustment-2"><link rel="stylesheet" href="workbench-task-rules.css?v=figma-visit-date-footer-33"><link rel="stylesheet" href="workbench-queries.css?v=query-field-links-1"><link rel="stylesheet" href="table-actions.css?v=soft-shadow-2"><link rel="stylesheet" href="participant-overview.css?v=empty-controls-visible-2"><link rel="stylesheet" href="participant-data-layout.css?v=field-query-icon-1"><link rel="stylesheet" href="directory-pagination.css?v=surface-fill-3"><link rel="stylesheet" href="participant-figma.css?v=cycle-query-count-1"><link rel="stylesheet" href="task-status-tags.css?v=1"><link rel="stylesheet" href="form-preview.css?v=direct-task-content-2"><script src="form-preview.js?v=secondary-form-preview-3" defer></script><link rel="stylesheet" href="task-details.css?v=row-processing-results-5"><script src="task-details.js?v=ended-result-26" defer></script>
 </head>
 <body>
   
@@ -52,7 +52,7 @@
 <script src="research-data.js?v=concrete-visit-names-5"></script>
 <script src="clinical-visit-store.js?v=date-only-item-plan-13"></script>
 <script src="participant-directory-data.js?v=enrollment-number-4"></script>
-<script src="clinical-query-dialogs.js?v=4"></script>
+<script src="clinical-query-dialogs.js?v=field-query-list-2"></script>
   <script>
 const params = new URLSearchParams(location.search);
 const demoIdentity = window.demoParticipantIdentity;
@@ -163,6 +163,8 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
     const screeningQueries = [
       {form:'生命体征', field:1, queryId:'query-002'},
       {form:'生命体征', field:3, queryId:'query-001'},
+      {form:'生命体征', field:3, queryId:'query-005'},
+      {form:'生命体征', field:3, queryId:'query-006'},
       {form:'血常规', field:2, queryId:'query-003'}
     ];
     function queryFields(cycle, form, state=crfDisplayState(crfSaved(cycle,form))) {
@@ -172,20 +174,23 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
           !['已提交','已SDV','已电子签名','已冻结'].includes(state)) return fields;
       for (const q of screeningQueries) {
         if (q.form !== form) continue;
-        const resolved = Boolean(window.clinicalQueryDialogs.storedResolution(q));
-        if (!fields.has(q.field) || (!resolved && fields.get(q.field).resolved)) {
-          fields.set(q.field, { queryId: q.queryId, resolved });
-        }
+        const resolved = window.clinicalQueryDialogs.isResolved(q);
+        if (!fields.has(q.field)) fields.set(q.field, []);
+        fields.get(q.field).push({ queryId: q.queryId, resolved });
       }
       return fields;
     }
-    function pendingQueryFields(cycle, form, state) {
-      return new Map([...queryFields(cycle, form, state)]
-        .filter(([, query]) => !query.resolved).map(([field, query]) => [field, query.queryId]));
+    function pendingQueryCount(cycle, form, state) {
+      const pending = new Set();
+      for (const queries of queryFields(cycle, form, state).values()) {
+        for (const query of queries) if (!query.resolved) pending.add(query.queryId);
+      }
+      return pending.size;
     }
+    const pendingQueryLabel = count => count+' 条待处理质疑';
     function crfQueryBadge(count) {
       const badge = document.createElement('span');
-      const description = count+'个字段有待回复质疑';
+      const description = pendingQueryLabel(count);
       badge.className = 'data-crf-query-count';
       badge.title = description;
       badge.setAttribute('role','img');
@@ -196,8 +201,8 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
     }
     function refreshQueryCounts() {
       document.querySelectorAll('#data-cycle-list .data-crf-card').forEach(card=>{
-        const count=pendingQueryFields(Number(card.dataset.dataVisit),card.dataset.crf,card.dataset.state).size;
-        card.setAttribute('aria-label',[card.dataset.crf,card.dataset.state,count?count+'个字段有待回复质疑':''].filter(Boolean).join('，'));
+        const count=pendingQueryCount(Number(card.dataset.dataVisit),card.dataset.crf,card.dataset.state);
+        card.setAttribute('aria-label',[card.dataset.crf,card.dataset.state,count?pendingQueryLabel(count):''].filter(Boolean).join('，'));
         card.querySelector('.data-crf-query-count')?.remove();
         if(count)card.append(crfQueryBadge(count));
       });
@@ -280,15 +285,15 @@ function setActiveMainTab(){document.querySelector('[data-participant-detail-tab
           draftMissingRequired:[1],sourceChoiceSources:ctDemoOrigins});}catch{}
       }
     }
-    window.participantCrfCatalog = {visits:entryGroups, read:crfSaved, save:saveCrf, templateName:crfTemplateName, displayState:crfDisplayState, isEntryComplete, states:crfStates, open:openDataEntry, queryFields, pendingQueryFields, queryBadge:crfQueryBadge, refreshQueryCounts};
+    window.participantCrfCatalog = {visits:entryGroups, read:crfSaved, save:saveCrf, templateName:crfTemplateName, displayState:crfDisplayState, isEntryComplete, states:crfStates, open:openDataEntry, queryFields, pendingQueryCount, queryBadge:crfQueryBadge, refreshQueryCounts};
     renderDataEntry();
 </script>
-<link rel="stylesheet" href="visit-materials.css?v=16"><script src="visit-document-text.js?v=replacement-ocr-1"></script><script src="visit-materials.js?v=visit-batch-picker-1"></script><script src="data-entry.js?v=crf-repeat-1"></script>
+<link rel="stylesheet" href="visit-materials.css?v=16"><script src="visit-document-text.js?v=replacement-ocr-1"></script><script src="visit-materials.js?v=visit-batch-picker-1"></script><script src="data-entry.js?v=pending-query-total-1"></script>
 <script src="source-data.js?v=quiet-open-2"></script>
 <link rel="stylesheet" href="participant-task-create.css?v=1"><script src="task-template-catalog.js?v=1"></script><script src="participant-task-schedule.js?v=1"></script><script src="participant-task-create.js?v=direct-issue-2"></script><script src="participant-tasks.js?v=ended-tasks-25"></script>
 <script src="workbench-task-policy.js?v=ended-tasks-25"></script><script src="workbench-task-dialogs.js?v=fixed-visit-date-31"></script>
-<script src="participant-detail.js?v=crf-completion-1"></script>
-<script src="participant-data-layout.js?v=crf-batch-amendment-4"></script>
+<script src="participant-detail.js?v=pending-query-total-1"></script>
+<script src="participant-data-layout.js?v=query-field-target-1"></script>
 <script src="participant-actions.js?v=crf-filter-9"></script><script src="global-participant-search.js?v=scope-reconciliation-3"></script>
 <script src="aggregate-navigation.js?v=platform-index-9"></script><script src="table-actions.js?v=1"></script></body>
 </html>

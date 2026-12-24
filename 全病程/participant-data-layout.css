@@ -37,6 +37,7 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-form-row { margin: 0 0 22px; }
 .participant-overview-layout .data-form-row > label { font-size: 12px; font-weight: 400; margin-bottom: 8px; }
 .participant-overview-layout .data-form-row input[type=text] { width: 100%; height: 36px; border: 1px solid #dfe6ee; border-radius: 5px; background: white; font-size: 12px; }
+.participant-overview-layout .data-form-row.is-query-target input[type=text] { outline:2px solid var(--brand-primary); outline-offset:1px; }
 .participant-overview-layout .data-form-actions { position: static; flex: none; margin: 0; padding: 14px 24px; min-height: 64px; border-top: 1px solid #e8edf4; background: white; justify-content: flex-end; gap: 10px; }
 .participant-overview-layout .data-form-actions button { height: 34px; border-radius: 5px; padding: 0 16px; }
 .participant-overview-layout .data-form-actions button:not(.primary) { background: white; border-color: #dfe6ee; color: #536881; }
@@ -80,9 +81,22 @@ html[data-clinical-module=research] body>.page { padding-left:16px!important; }
 .participant-overview-layout .data-form-row.is-draft-required-missing .data-radio-row { border-radius:4px; background:#FFFAF4; }
 .participant-overview-layout .entry-field-actions { display:inline-flex; align-items:center; justify-content:flex-end; gap:8px; flex:none; margin-left:auto; }
 .participant-overview-layout .entry-source { display:inline-flex; align-items:center; justify-content:flex-end; gap:8px; flex:none; height:22px; margin:0; padding:0; border:0; background:transparent; color:#168aef!important; font-size:12px; line-height:18px; text-align:right; white-space:nowrap; cursor:pointer; }
-.participant-overview-layout .entry-field-query { display:inline-grid; place-items:center; width:16px; height:20px; padding:0; border:0; background:transparent; cursor:pointer; }
+.participant-overview-layout .entry-field-query { display:inline-flex; align-items:center; justify-content:center; gap:2px; min-width:16px; height:20px; padding:0; border:0; background:transparent; color:var(--status-error); cursor:pointer; }
 .participant-overview-layout .entry-field-query[hidden] { display:none; }
+.participant-overview-layout .entry-field-query img { flex:none; width:13px; height:13px; }
+.participant-overview-layout .entry-field-query.is-resolved { color:var(--text-muted); }
 .participant-overview-layout .entry-field-query.is-resolved img { filter:grayscale(1); opacity:.75; }
+.entry-field-query-count { font-size:11px; line-height:16px; }
+.entry-query-picker { position:fixed; inset:auto; margin:0; width:min(300px,calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow:auto; padding:4px 0; border:1px solid var(--border-default); border-radius:6px; background:#fff; box-shadow:0 4px 16px #26364b24; color:var(--text-primary); font-size:12px; }
+.entry-query-picker > div { padding:7px 12px; font-weight:500; line-height:18px; }
+.entry-query-picker section + section { border-top:1px solid var(--border-default); }
+.entry-query-picker h4 { margin:0; padding:5px 12px 4px; background:var(--surface-table-head); color:var(--text-secondary); font-size:11px; font-weight:500; line-height:16px; }
+.entry-query-picker ul { list-style:none; margin:0; padding:0; }
+.entry-query-picker li + li { border-top:1px solid var(--border-default); }
+.entry-query-picker li button { width:100%; display:grid; gap:3px; padding:8px 12px; border:0; background:#fff; color:inherit; font:inherit; line-height:18px; text-align:left; overflow-wrap:anywhere; }
+.entry-query-picker li button:hover,.entry-query-picker li button:focus-visible { background:var(--brand-primary-soft); }
+.entry-query-picker li button:focus-visible { outline-offset:-2px; }
+.entry-query-picker small { color:var(--text-secondary); font-size:11px; line-height:16px; }
 .participant-overview-layout .entry-source[hidden] { display:none!important; }
 .participant-overview-layout .entry-source-choice { display:inline-flex; align-items:center; gap:4px; height:22px; margin:0; padding:0; border:0; background:transparent; color:#f79009; font-size:12px; line-height:18px; white-space:nowrap; cursor:pointer; }
 .participant-overview-layout .entry-source-choice[hidden] { display:none!important; }

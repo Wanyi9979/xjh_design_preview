@@ -11,7 +11,7 @@
     const record = source.storedResolution(row);
     if (record) applyResolution(row, record);
   }
-  const labels=[['participant','参与者'],['id','参与者编号'],['trial','参与试验'],['visit','访视'],['centerCode','中心编号'],['visitCode','访视编号'],['formName','表'],['title','质疑标题'],['description','质疑描述'],['solution','处理措施'],['note','备注'],['issuer','质疑发出人'],['issued','质疑发出时间'],['answerer','回答人'],['answered','回答时间'],['closer','关闭人'],['closed','关闭时间'],['days','质疑发出时长（天）'],['violation','是否方案违背？'],['version','eCRF版本']];
+  const labels=[['participant','参与者'],['id','参与者编号'],['trial','参与试验'],['visit','访视'],['centerCode','中心编号'],['visitCode','访视编号'],['formName','表'],['title','质疑字段'],['description','质疑描述'],['solution','处理措施'],['note','备注'],['issuer','质疑发出人'],['issued','质疑发出时间'],['answerer','回答人'],['answered','回答时间'],['closer','关闭人'],['closed','关闭时间'],['days','质疑发出时长（天）'],['violation','是否方案违背？'],['version','eCRF版本']];
   const head=panel.querySelector('[data-query-head]'),body=panel.querySelector('[data-query-body]'),tabs=[...panel.querySelectorAll('[data-query-tab]')],search=panel.querySelector('[data-query-search]'),from=panel.querySelector('[data-query-from]'),to=panel.querySelector('[data-query-to]');
   const filters = panel.querySelector('[data-query-filters]');
   const visitFilter = filters.querySelector('[data-query-visit]');
